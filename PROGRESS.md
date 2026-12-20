@@ -19,3 +19,19 @@ The selected GitHub repository had no refs or files. Both company site domains r
 - Planner, articles, policy pages, travel guidance and editable empty states for unavailable business content. Local copy/download only. No fabricated credentials, bookings, reviews or prices.
 - Preview build covers 30 routes and a custom 404. Added GitHub Pages address guard. The deployment should stop when a custom domain is present.
 - Pending operator review of every stage and height, geography, dates, prices, contact channels, staffing, qualifications, policies and licensed media. See README for the migration and launch checklist.
+
+## Preview QA
+
+The local production build passed TypeScript, ESLint, three unit tests, six Chromium Playwright tests and a 390 px screen sweep of all 30 pages. The tests cover directory paths and assets, noindex, menu and hero controls, saved preferences, filtering and comparison, MapLibre, 3D playback, WebGL fallback, reduced motion, refresh, packing, recommendations, month selection and both inquiry exports. These are representative flows. Physical devices, screen readers and other browsers still need manual review. Chromium software rendering reported GPU readback warnings and the Three integration uses a deprecated clock. No browser errors were observed in the final automated run.
+
+Lighthouse 13.9.1, local Vite production preview on the repository subpath, headless Chromium 156, default mobile simulation, one run per URL. Scores are local observations and will vary with network and hardware.
+
+| Page | Performance | Accessibility | Best practices | SEO | LCP | CLS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Home | 91 | 100 | 100 | 66 | 0.76 s | 0.000 |
+| Explore treks | 96 | 100 | 100 | 66 | 2.04 s | 0.002 |
+| Everest Base Camp | 91 | 100 | 100 | 66 | 2.79 s | 0.001 |
+
+The required noindex directive fails Lighthouse's crawlability audit. Keep it until production approval. Everest exceeds the 2.5 s LCP target in this run. Investigate responsive banner images and repeat with real hosting latency. Automated accessibility scores do not certify WCAG compliance.
+
+The initial main deployment succeeded via Actions run 50608602374. The cloud runner denied direct access to github.io, so the deployment workflow also checks public HTTPS paths after publishing.

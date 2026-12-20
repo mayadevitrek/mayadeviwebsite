@@ -38,3 +38,21 @@ jobs:
             (.html_url | test("^https?://mayadevitrek[.]github[.]io/mayadeviwebsite/$"; "i"))'
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Verify GitHub Pages over HTTPS
+        run: |
+          set -euo pipefail
+          site=https://mayadevitrek.github.io/mayadeviwebsite
+          for attempt in {1..10}; do
+            if curl --fail --silent --show-error --max-time 15 "$site/" -o "$RUNNER_TEMP/home.html" &&
+               grep -Fq 'Beyond the Ordinary.' "$RUNNER_TEMP/home.html" &&
+               grep -Fq 'noindex' "$RUNNER_TEMP/home.html" &&
+               curl --fail --silent --show-error --max-time 15 "$site/treks/everest/" -o "$RUNNER_TEMP/trek.html" &&
+               grep -Fq 'Everest Base Camp Trek' "$RUNNER_TEMP/trek.html" &&
+               curl --fail --silent --show-error --max-time 15 "$site/images/hero.webp" -o "$RUNNER_TEMP/hero.webp" &&
+               cmp -s public/images/hero.webp "$RUNNER_TEMP/hero.webp"; then
+              echo "Homepage, noindex, nested trek page and hero verified."
+              exit 0
+            fi
+            sleep 8
+          done
+          exit 1
