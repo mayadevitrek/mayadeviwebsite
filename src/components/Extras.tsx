@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { X, ArrowRight, ArrowLeft, Expand } from "lucide-react";
+import { WhatsApp } from "./WhatsApp";
+import { greeting, contactNumber } from "../data/inquiry";
+import { useState, useRef } from "react";
 import { Action, Picture, base, useList } from "./common";
 import {
   treks,
@@ -41,6 +44,16 @@ export function Seasons() {
               ))
             : "No regular season matches. Ask about lower routes."}
         </div>
+        <WhatsApp
+          style="mt-6"
+          label="Ask about this month"
+          message={
+            greeting +
+            "\nI’m planning to trek in " +
+            months[m] +
+            ". Which routes would you recommend?"
+          }
+        />
       </div>
     </div>
   );
@@ -99,6 +112,18 @@ export function Packing({ trip }: { trip?: Trek }) {
           </label>
         ))}
       </div>
+      <WhatsApp
+        style="mt-6"
+        label="Check my kit on WhatsApp"
+        message={[
+          greeting,
+          "Could you check my packing list for " + t.name + "?",
+          "Packed: " +
+            (kit.filter((k) => items.includes(k)).join(", ") || "Nothing yet"),
+          "Still to pack: " +
+            (kit.filter((k) => !items.includes(k)).join(", ") || "Nothing"),
+        ].join("\n")}
+      />
     </div>
   );
 }
@@ -107,25 +132,111 @@ export function Gallery({
 }: {
   images?: string[];
 }) {
+  const [index, show] = useState(0);
+  const viewer = useRef<HTMLDialogElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  function slide(delta: number) {
+    const track = rail.current!;
+    const distance = track.querySelector("figure")!.clientWidth + 22;
+    if (
+      delta > 0 &&
+      track.scrollLeft + track.clientWidth >= track.scrollWidth - 2
+    )
+      track.scrollTo({ left: 0 });
+    else if (delta < 0 && track.scrollLeft <= 1)
+      track.scrollTo({ left: track.scrollWidth });
+    else track.scrollBy({ left: distance * delta });
+  }
+  function move(delta: number) {
+    show((index + delta + images.length) % images.length);
+  }
   return (
     <div>
+      <div className="row justify-between mb-5">
+        <h3>Along the trail</h3>
+        <div className="row">
+          <button
+            className="circle"
+            aria-label="Scroll gallery back"
+            onClick={() => slide(-1)}
+          >
+            <ArrowLeft size={19} />
+          </button>
+          <button
+            className="circle"
+            aria-label="Scroll gallery forward"
+            onClick={() => slide(1)}
+          >
+            <ArrowRight size={19} />
+          </button>
+        </div>
+      </div>
       <div
+        ref={rail}
         className="gallery"
         role="region"
         aria-label="Preview illustrations"
         tabIndex={0}
       >
-        {images.map((id) => (
+        {images.map((id, i) => (
           <figure key={id}>
-            <Picture id={id} />
+            <button
+              aria-label={"Enlarge " + gallery[id]}
+              onClick={() => {
+                show(i);
+                viewer.current?.showModal();
+              }}
+            >
+              <Picture id={id} />
+              <Expand size={22} />
+            </button>
             <figcaption>{gallery[id]}</figcaption>
           </figure>
         ))}
       </div>
-      <p className="note">
-        AI-generated illustrations of Nepal. Scroll horizontally to view the
-        collection.
-      </p>
+      <p className="note">AI-generated illustrations of Nepal.</p>
+      <dialog
+        className="lightbox"
+        aria-label="Gallery viewer"
+        ref={viewer}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") move(1);
+          if (e.key === "ArrowLeft") move(-1);
+        }}
+        onClick={(e) => {
+          if (e.target === viewer.current) viewer.current?.close();
+        }}
+      >
+        <div>
+          <button
+            className="closebox circle"
+            aria-label="Close gallery"
+            onClick={() => viewer.current?.close()}
+          >
+            <X />
+          </button>
+          <Picture id={images[index]} />
+          <div className="row justify-between">
+            <button
+              className="circle"
+              aria-label="Previous image"
+              onClick={() => move(-1)}
+            >
+              <ArrowLeft />
+            </button>
+            <span aria-live="polite">
+              {index + 1} / {images.length} · {gallery[images[index]]}
+            </span>
+            <button
+              className="circle"
+              aria-label="Next image"
+              onClick={() => move(1)}
+            >
+              <ArrowRight />
+            </button>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }
@@ -134,14 +245,13 @@ export function Contact() {
     <div>
       <h3>Talk to a local guide</h3>
       <p>
-        Create a trip summary, then use Maya Devi Trekking’s official website to
-        confirm current contact details and share your plans.
+        Message Maya Devi Trekking on WhatsApp at {contactNumber}. Ask about
+        dates, permits and prices, or use the planner to send a detailed
+        request.
       </p>
       <div className="row">
+        <WhatsApp />
         <Action to="planner/">Plan Your Trek</Action>
-        <a className="textlink" href="https://www.mayadevitrek.com/">
-          Official website ↗
-        </a>
       </div>
     </div>
   );

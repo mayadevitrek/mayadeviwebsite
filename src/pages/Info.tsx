@@ -103,9 +103,6 @@ export default function Info({ path }: { path: string }) {
             {company.email && (
               <a href={"mailto:" + company.email}>{company.email}</a>
             )}
-            {company.whatsapp && (
-              <a href={"https://wa.me/" + company.whatsapp}>WhatsApp</a>
-            )}
           </>
         );
         break;

@@ -1,4 +1,9 @@
-import { useEffect, useRef } from "react";
+import QuickSearch from "../components/QuickSearch";
+import { WhatsApp } from "../components/WhatsApp";
+import { posts } from "../data/content";
+import { ArrowUpRight } from "lucide-react";
+import { base } from "../components/common";
+import { useEffect, useRef, useState } from "react";
 import Hero from "../components/Hero";
 import { End } from "../components/Layout";
 import { Action, Label, Picture } from "../components/common";
@@ -6,7 +11,22 @@ import { Card } from "../components/Cards";
 import { Explorer } from "../components/Route";
 import { Finder } from "./Discover";
 import { treks } from "../data/treks";
+const collections = [
+  "Signature treks",
+  "Up to 10 days",
+  "Above 5,000 m",
+  "Village walks",
+  "Lakes & desert",
+];
 export default function Home() {
+  const [tab, choose] = useState(0);
+  const featured = [
+    treks.slice(0, 3),
+    treks.filter((t) => t.stages.length <= 10),
+    treks.filter((t) => t.stages.some((d) => d[1] > 5000)),
+    treks.filter((t) => t.scenery === "Villages"),
+    treks.filter((t) => t.scenery === "Lakes" || t.scenery === "Desert"),
+  ][tab];
   const journey = useRef<HTMLElement>(null);
   useEffect(() => {
     let revert: (() => void) | undefined;
@@ -62,6 +82,37 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <QuickSearch />
+      <section className="wrap section featured" id="featured">
+        <Label>Explore the Himalayas</Label>
+        <div className="row justify-between">
+          <h2>
+            Find your <em>next trek.</em>
+          </h2>
+          <a className="textlink" href={base + "treks/"}>
+            View all {treks.length} treks <ArrowUpRight size={19} />
+          </a>
+        </div>
+        <div className="collections" role="group" aria-label="Trek collections">
+          {collections.map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={i === tab}
+              onClick={() => choose(i)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="cards" aria-live="polite">
+          {featured.map((t) => (
+            <Card key={t.id} t={t} />
+          ))}
+        </div>
+        <small className="block mt-7">
+          Sample itineraries. Ask our team about dates and pricing.
+        </small>
+      </section>
       <section id="journey" ref={journey} className="wrap section split story">
         <div>
           <Label>Journey into Nepal</Label>
@@ -86,24 +137,6 @@ export default function Home() {
           <Explorer />
         </div>
       </section>
-      <section className="wrap section">
-        <Label>Six ways into the mountains</Label>
-        <div className="row justify-between mb-10">
-          <h2>Signature expeditions</h2>
-          <Action style="green" to="treks/">
-            All Treks
-          </Action>
-        </div>
-        <div className="cards">
-          {treks.map((t) => (
-            <Card t={t} key={t.id} />
-          ))}
-        </div>
-        <p className="note">
-          Sample durations and elevations. Confirm details and prices with the
-          team.
-        </p>
-      </section>
       <section className="sand section">
         <div className="wrap">
           <Label>Choose your trail</Label>
@@ -126,29 +159,42 @@ export default function Home() {
           </Action>
         </div>
       </section>
-      <section className="wrap duo section">
-        <div>
-          <Label>Why Maya Devi Trekking</Label>
-          <h3>Start with a conversation.</h3>
-          <p>
-            Bring your questions about guides, local lodges, acclimatization and
-            the pace that works for your group. Build your inquiry around what
-            matters to you.
-          </p>
-          <Action to="about/" style="green">
-            About Us
-          </Action>
+      <section className="wrap section journal">
+        <Label>Trail journal</Label>
+        <h2>
+          Stories from <em>Nepal.</em>
+        </h2>
+        <div className="duo">
+          {Object.entries(posts).map(([id, p]) => (
+            <a href={base + "blog/" + id + "/"} key={id}>
+              <Picture id={p.image} />
+              <h3>
+                {p.title}
+                <ArrowUpRight />
+              </h3>
+            </a>
+          ))}
         </div>
-        <div>
-          <Label>Traveler stories</Label>
-          <h3>From the trail.</h3>
-          <p>
-            Verified traveler accounts are still to come. For now, take a look
-            at illustrated scenes from the valleys and high passes of Nepal.
-          </p>
-          <Action to="gallery/" style="green">
-            View Gallery
-          </Action>
+      </section>
+      <section className="dark section">
+        <div className="wrap split">
+          <div>
+            <Label>Why Maya Devi Trekking</Label>
+            <h2>Start with a conversation.</h2>
+          </div>
+          <div>
+            <p>
+              When does the pass usually open? Which village is worth an extra
+              night? Ask about local guides, rest days and the pace that suits
+              your group.
+            </p>
+            <div className="row">
+              <WhatsApp />
+              <Action to="about/" style="ghost">
+                About Us
+              </Action>
+            </div>
+          </div>
         </div>
       </section>
       <End />

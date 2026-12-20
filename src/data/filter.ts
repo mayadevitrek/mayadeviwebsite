@@ -61,3 +61,41 @@ export function recommend(a: Answers) {
     })
     .sort((a, b) => b.score - a.score);
 }
+
+// Only non-contact catalog preferences appear in shareable URLs.
+export function catalogQuery(a: Answers) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(a))
+    if (value) params.set(key, value);
+  return params.toString();
+}
+export function fromQuery(search: string): Answers {
+  const params = new URLSearchParams(search);
+  const pick = (key: string, allowed: string[]) => {
+    const v = params.get(key) || "";
+    return allowed.includes(v) ? v : "";
+  };
+  const count = (key: string) => {
+    const v = params.get(key) || "";
+    return /^[1-9]\d{0,7}$/.test(v) ? v : "";
+  };
+  return {
+    ...blank,
+    region: pick(
+      "region",
+      treks.map((t) => t.region),
+    ),
+    month: pick("month", months),
+    days: count("days"),
+    level: pick(
+      "level",
+      treks.map((t) => t.level),
+    ),
+    type: pick(
+      "type",
+      treks.map((t) => t.type),
+    ),
+    altitude: count("altitude"),
+    budget: count("budget"),
+  };
+}

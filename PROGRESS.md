@@ -35,3 +35,11 @@ Lighthouse 13.9.1, local Vite production preview on the repository subpath, head
 The required noindex directive fails Lighthouse's crawlability audit. Keep it until production approval. Everest exceeds the 2.5 s LCP target in this run. Investigate responsive banner images and repeat with real hosting latency. Automated accessibility scores do not certify WCAG compliance.
 
 The initial main deployment succeeded via Actions run 50608602374. The cloud runner denied direct access to github.io, so the deployment workflow also checks public HTTPS paths after publishing.
+
+## Trek discovery and WhatsApp update
+
+- Moved discovery below the hero. Region, month, duration and difficulty flow into a shareable catalog URL. New destination illustrations, swipe controls, trek collections, comparison tray, journal previews and keyboard gallery navigation support browsing.
+- Trek pages now include section shortcuts, month guidance, a printable itinerary and a WhatsApp inquiry with the selected month. The same month can prefill the planner.
+- The planner and finder open WhatsApp drafts at the owner-supplied number. Additional WhatsApp links include search results, comparisons, seasonal choices and packing selections. Visitors must confirm in WhatsApp. No server submission or delivery tracking. The privacy page explains message sharing.
+- Type checking, lint, build, three unit tests and nine Playwright scenarios passed. Verified special characters, Unicode, line breaks and every planner/finder field using intercepted WhatsApp drafts. No messages were sent. Checked all 30 pages at 390 px and confirmed the sample Everest printout included day 12 even when the screen itinerary was collapsed.
+- The cloud proxy blocked the requested reference sites, so this iteration used the existing preview and original brief. A restricted network configuration draft awaits application for external review. The Lighthouse results above document the previous version.

@@ -11,13 +11,14 @@ import {
 import { base, Label, Picture } from "./common";
 const landscapes = [
   ["hero", "Everest Region", "everest"],
-  ["annapurna", "Annapurna Region", "annapurna"],
-  ["gokyo", "Gokyo Lakes", "gokyo"],
+  ["annapurna-wide", "Annapurna Region", "annapurna"],
+  ["gokyo-wide", "Gokyo Lakes", "gokyo"],
 ];
 export default function Hero() {
   const [slide, setSlide] = useState(0),
     [still, setStill] = useState(false);
   const el = useRef<HTMLElement>(null);
+  const touch = useRef<[number, number] | null>(null);
   useEffect(() => {
     const scene = el.current!;
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -61,6 +62,21 @@ export default function Hero() {
       ref={el}
       className={"hero " + (still ? "still" : "")}
       aria-label="Himalayan landscapes"
+      onTouchStart={(e) => {
+        touch.current =
+          e.touches.length === 1
+            ? [e.touches[0].clientX, e.touches[0].clientY]
+            : null;
+      }}
+      onTouchEnd={(e) => {
+        if (!touch.current) return;
+        const [x, y] = touch.current;
+        const dx = e.changedTouches[0].clientX - x,
+          dy = e.changedTouches[0].clientY - y;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.8)
+          setSlide((s) => (s + (dx > 0 ? 2 : 1)) % 3);
+        touch.current = null;
+      }}
     >
       <div key={id} className={slide ? "landscape fade" : "landscape"}>
         <Picture id={id} priority />
@@ -107,7 +123,7 @@ export default function Hero() {
           </div>
           <span>03</span>
         </div>
-        <a className="scroll" href="#journey">
+        <a className="scroll" href="#find">
           Scroll to explore <ArrowDown size={17} />
         </a>
         <div className="location">

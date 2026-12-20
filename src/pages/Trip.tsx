@@ -1,17 +1,13 @@
+import { TripGuide, Itinerary } from "../components/TripGuide";
+import { WhatsApp } from "../components/WhatsApp";
+import { trekMessage } from "../data/inquiry";
 import { useState } from "react";
-import { Action, Label, Accordion, base, useQuery } from "../components/common";
-import { Card, Save, quote } from "../components/Cards";
+import { Action, Label, Accordion, useQuery } from "../components/common";
+import { Card } from "../components/Cards";
 import { Route, Explorer } from "../components/Route";
 import { Atlas } from "../components/Atlas";
 import { Gallery, Packing } from "../components/Extras";
-import {
-  treks,
-  season,
-  height,
-  altitude,
-  byId,
-  type Trek,
-} from "../data/treks";
+import { months, treks, byId, type Trek } from "../data/treks";
 import { guides } from "../data/content";
 function Expedition() {
   const id = useQuery("trek");
@@ -34,6 +30,7 @@ function Expedition() {
   );
 }
 export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
+  const [selected, pick] = useState(0);
   if (!t)
     return (
       <section className="wrap section">
@@ -49,13 +46,7 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
         )}
       </section>
     );
-  const facts = [
-    ["Sample duration", t.stages.length + " days"],
-    ["High point", altitude(height(t))],
-    ["Difficulty", t.level],
-    ["Typical months", season(t)],
-    ["Price", quote(t)],
-  ];
+  const selectedMonth = months[selected - 1];
   const related = treks
     .filter((i) => i !== t)
     .sort(
@@ -65,31 +56,13 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
     .slice(0, 3);
   return (
     <>
-      <div className="wrap">
-        <section className="section">
-          <Label>
-            {t.region} region · {t.type}
-          </Label>
-          <div className="row justify-between">
-            <h2 className="max-w-5xl">{t.intro}</h2>
-            <Save t={t} />
-          </div>
-          <dl className="facts">
-            {facts.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <p>
-            Use these example stages to start planning. Confirm the route,
-            acclimatization, travel days and current trail conditions directly
-            before booking.
-          </p>
+      <TripGuide t={t} selected={selected} pick={pick} />
+      <div className="wrap trekBody">
+        <section id="route" className="section">
+          <Itinerary t={t} />
           <Route t={t} />
         </section>
-        <section>
+        <section id="gallery">
           <Label>Life on the trail</Label>
           <Gallery
             images={[
@@ -99,7 +72,7 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
             ]}
           />
         </section>
-        <section className="section split">
+        <section id="essentials" className="section split">
           <div>
             <h3>Trip essentials</h3>
             <Accordion
@@ -128,7 +101,9 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
               ]}
             />
           </div>
-          <Packing trip={t} />
+          <div id="packing">
+            <Packing trip={t} />
+          </div>
         </section>
         <section className="pb-16">
           <Label>Related treks</Label>
@@ -140,8 +115,21 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
         </section>
       </div>
       <div className="stickybar">
-        <a href={base + "expedition/?trek=" + t.id}>Virtual Expedition</a>
-        <Action to={"planner/?trek=" + t.id}>Plan This Trek</Action>
+        <span>{t.name}</span>
+        <WhatsApp
+          label="WhatsApp"
+          style="ghost"
+          message={trekMessage(t.name, selectedMonth)}
+        />
+        <Action
+          to={
+            "planner/?trek=" +
+            t.id +
+            (selectedMonth ? "&month=" + selectedMonth : "")
+          }
+        >
+          Plan This Trek
+        </Action>
       </div>
     </>
   );

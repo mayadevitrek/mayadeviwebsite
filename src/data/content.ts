@@ -2,7 +2,7 @@ export const company = {
   name: "Maya Devi Trekking",
   website: "https://www.mayadevitrek.com/",
   email: "",
-  whatsapp: "",
+  whatsapp: "9779849380594",
 };
 export const team: { name: string; bio: string }[] = [];
 export const stories: {
@@ -16,6 +16,9 @@ export const stories: {
 export const departures: { date: string; trek: string }[] = [];
 export const gallery: Record<string, string> = {
   hero: "A walker watching the dawn light on a Himalayan summit",
+  "annapurna-wide":
+    "Prayer flags above a hillside village beneath Machapuchare at sunrise",
+  "gokyo-wide": "A hiker looking out over a lake in Gokyo",
   namche: "Prayer flags above the curved terraces of Namche Bazaar",
   monastery: "Turning copper prayer wheels in the Himalayas",
   everest: "Glacial moraine and tents below Everest",
@@ -113,6 +116,10 @@ export const guides: Record<string, [string, string][]> = {
     ],
   ],
   privacy: [
+    [
+      "WhatsApp inquiries",
+      "Choosing WhatsApp opens a wa.me link containing the answers and contact details in your draft. WhatsApp receives that text when you open the link, which may also appear in browser history. Check the message and tap Send to share it with Maya Devi Trekking. Avoid including sensitive information.",
+    ],
     [
       "Your device",
       "Saved treks, comparison choices and packing progress use local storage on this browser. Remove individual items or clear this site’s data to delete them. The inquiry stays in memory until you leave or reload the planner.",

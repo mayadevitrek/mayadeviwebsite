@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { WhatsApp } from "../components/WhatsApp";
+import { greeting, preferenceMessage, whatsAppUrl } from "../data/inquiry";
+import { fromQuery, catalogQuery } from "../data/filter";
+import { MessageCircle } from "lucide-react";
+import { useState, useEffect } from "react";
 import { LayoutGrid, List, Map as MapIcon, Search } from "lucide-react";
 import { Action, base, Label, useList, useQuery } from "../components/common";
 import { Card, quote } from "../components/Cards";
@@ -72,12 +76,22 @@ export function Finder() {
   const [a, set] = useState(blank),
     [show, toggle] = useState(false);
   const picks = recommend(a).slice(0, 3);
+  const message = preferenceMessage(
+    a,
+    picks.map(({ t }) => t.name),
+  );
   return (
     <div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           toggle(true);
+          if (
+            (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ===
+            "whatsapp"
+          ) {
+            window.open(whatsAppUrl(message), "_blank", "noopener,noreferrer");
+          }
         }}
       >
         <Filters
@@ -94,7 +108,13 @@ export function Finder() {
           cannot assess fitness or altitude safety.
         </p>
         <div className="row">
-          <button className="btn green">Find My Trek</button>
+          <button value="whatsapp" className="btn chat">
+            <MessageCircle size={19} />
+            Ask on WhatsApp
+          </button>
+          <button className="btn green" value="match">
+            Find My Trek
+          </button>
           <button
             type="button"
             className="underline"
@@ -106,6 +126,10 @@ export function Finder() {
             Reset
           </button>
         </div>
+        <small className="block mt-4">
+          WhatsApp opens a draft with your answers and matches. Tap Send there
+          to ask our team.
+        </small>
       </form>
       <div aria-live="polite">
         {show &&
@@ -159,6 +183,18 @@ function Compare() {
         ))}
       </div>
       {list.length > 0 && (
+        <WhatsApp
+          style="mb-6"
+          label="Ask about these treks"
+          message={
+            greeting +
+            "\nI’m comparing " +
+            list.map((t) => t.name).join(", ") +
+            ". Could you help me choose and share your prices?"
+          }
+        />
+      )}
+      {list.length > 0 && (
         <div className="overflow-x-auto">
           <table>
             <thead>
@@ -197,6 +233,16 @@ function Catalog({ saved }: { saved: boolean }) {
   const savedIds = useList("saved"),
     compare = useList("compare");
   const focus = useQuery("search");
+  useEffect(() => set(fromQuery(location.search)), []);
+  const applyFilters = (next: Answers) => {
+    set(next);
+    const query = catalogQuery(next);
+    history.replaceState(
+      null,
+      "",
+      location.pathname + (query ? "?" + query : ""),
+    );
+  };
   const results = match(a, q).filter(
     (t) => !saved || savedIds.items.includes(t.id),
   );
@@ -229,18 +275,29 @@ function Catalog({ saved }: { saved: boolean }) {
           </Action>
         </div>
       </div>
-      <Filters a={a} set={set} />
-      <p className="note">
-        Sample itineraries and approximate elevations. Unpriced trips remain
-        visible at every budget. Request a quote to confirm.
-      </p>
+      <Filters a={a} set={applyFilters} />
+      <div className="row justify-between my-6">
+        <small>
+          Sample trips and approximate heights. Ask for a quote to confirm your
+          budget.
+        </small>
+        <WhatsApp
+          label="Send preferences on WhatsApp"
+          message={preferenceMessage(
+            a,
+            results.map((t) => t.name),
+            q,
+            false,
+          )}
+        />
+      </div>
       <div className="row justify-between border-y border-black/20 py-4 mb-9">
         <div className="row">
           <b aria-live="polite">{results.length} treks</b>
           <button
             className="underline"
             onClick={() => {
-              set(blank);
+              applyFilters(blank);
               search("");
               order("Featured");
             }}
@@ -291,6 +348,12 @@ function Catalog({ saved }: { saved: boolean }) {
           {results.map((t) => (
             <Card t={t} key={t.id} compare />
           ))}
+        </div>
+      )}
+      {compare.items.length > 0 && (
+        <div className="compareTray">
+          <span>{compare.items.length} of 3 selected</span>
+          <Action to="compare/">Compare treks</Action>
         </div>
       )}
     </>

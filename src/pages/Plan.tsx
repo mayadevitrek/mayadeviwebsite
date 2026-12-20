@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Copy, Download } from "lucide-react";
-import { byId, treks } from "../data/treks";
-import { company } from "../data/content";
+import { ArrowRight, Copy, Download, MessageCircle } from "lucide-react";
+import { byId, treks, months } from "../data/treks";
+import { greeting, whatsAppUrl, contactNumber } from "../data/inquiry";
 import { base, Label, useQuery } from "../components/common";
 const steps = [
   "Where would you like to go?",
@@ -31,10 +31,16 @@ export default function Plan() {
     [notice, say] = useState("");
   const id = useQuery("trek"),
     reduce = useReducedMotion();
+  useEffect(() => {
+    const month = new URLSearchParams(location.search).get("month");
+    if (month && months.includes(month))
+      set((current) => ({ ...current, dates: month }));
+  }, []);
   const trip = draft.trek || byId(id)?.name || "Please recommend a trek";
   const summary = [
-    "Trek inquiry for Maya Devi Trekking",
-    trip,
+    greeting,
+    "Please help me plan my trip.",
+    "Destination: " + trip,
     "Approximate dates: " + (draft.dates || "Flexible"),
     "Travelers: " + draft.group,
     "Experience: " + draft.experience,
@@ -43,7 +49,7 @@ export default function Plan() {
     "Budget per person (USD): " + (draft.budget || "Open"),
     "Other requests: " + (draft.requests || "None"),
     "Name: " + draft.name,
-    "Email: " + draft.email,
+    "Email: " + (draft.email || "Reply on WhatsApp"),
   ].join("\n");
   function field(key: keyof typeof initial) {
     return {
@@ -82,7 +88,11 @@ export default function Plan() {
     </>,
     <label>
       Approximate dates or month (optional)
-      <input {...field("dates")} placeholder="October, flexible by a week" />
+      <input
+        maxLength={120}
+        {...field("dates")}
+        placeholder="October, flexible by a week"
+      />
     </label>,
     <label>
       Number of travelers
@@ -111,13 +121,18 @@ export default function Plan() {
     <>
       <label>
         Budget range per person in USD (optional)
-        <input {...field("budget")} placeholder="Open to suggestions" />
+        <input
+          maxLength={100}
+          {...field("budget")}
+          placeholder="Open to suggestions"
+        />
       </label>
       <label>
         Additional requirements (optional)
         <textarea
           {...field("requests")}
-          rows={3}
+          rows={4}
+          maxLength={900}
           placeholder="Pace, interests or dietary needs"
         />
       </label>
@@ -127,28 +142,22 @@ export default function Plan() {
         Full name
         <input
           required
+          maxLength={100}
           autoComplete="name"
           pattern=".*\S.*"
           {...field("name")}
         />
       </label>
       <label>
-        Email address
-        <input required type="email" autoComplete="email" {...field("email")} />
+        Email address (optional)
+        <input type="email" autoComplete="email" {...field("email")} />
       </label>
+      <h3 className="mt-8">Your WhatsApp message</h3>
       <pre>{summary}</pre>
       <p>
-        Nothing has been sent. Copy or download this summary and share it
-        through the{" "}
-        <a
-          className="underline"
-          href={company.website}
-          target="_blank"
-          rel="noreferrer"
-        >
-          official site
-        </a>
-        . Leaving this page clears your draft.
+        Continue to WhatsApp to open this draft with Maya Devi Trekking. Review
+        it and tap Send to share it with our team. Avoid including sensitive
+        information.
       </p>
     </>,
   ];
@@ -156,12 +165,21 @@ export default function Plan() {
     e.preventDefault();
     if (step < 6) {
       go(step + 1);
+      if (window.innerWidth < 760)
+        document.querySelector(".plan")?.scrollIntoView({ block: "start" });
       return;
     }
     const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
       "value",
     );
-    if (action === "download") {
+    if (action === "whatsapp") {
+      window.open(whatsAppUrl(summary), "_blank", "noopener,noreferrer");
+      say(
+        "Tap Send in WhatsApp to finish. If it didn’t open, copy the inquiry and message " +
+          contactNumber +
+          ".",
+      );
+    } else if (action === "download") {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([summary], { type: "text/plain" }));
       a.download = "maya-devi-inquiry.txt";
@@ -180,8 +198,8 @@ export default function Plan() {
   return (
     <section className="wrap section max-w-3xl">
       <Label>Step {step + 1} of 7</Label>
-      <progress value={step + 1} max={7} />
-      <form className="plan" onSubmit={submit}>
+      <progress aria-label="Planner progress" value={step + 1} max={7} />
+      <form id="plan-form" className="plan" onSubmit={submit}>
         <motion.div
           key={step}
           initial={reduce ? false : { x: 10 }}
@@ -205,11 +223,15 @@ export default function Plan() {
           )}
           {step === 6 ? (
             <>
-              <button className="btn green" value="copy">
+              <button className="btn chat" value="whatsapp">
+                <MessageCircle size={19} />
+                Continue to WhatsApp
+              </button>
+              <button className="textlink" value="copy">
                 <Copy size={17} />
                 Copy inquiry
               </button>
-              <button className="btn" value="download">
+              <button className="textlink" value="download">
                 <Download size={17} />
                 Download
               </button>

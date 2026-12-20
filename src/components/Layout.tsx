@@ -1,3 +1,5 @@
+import { greeting, whatsAppUrl } from "../data/inquiry";
+import { WhatsApp } from "./WhatsApp";
 import { useEffect, useState, useRef } from "react";
 import {
   Search,
@@ -124,6 +126,28 @@ export function Header() {
           <Heart />
           {saved.items.length > 0 && <i />}
         </a>
+        <a
+          title="Message Maya Devi Trekking"
+          aria-label="WhatsApp"
+          href={whatsAppUrl(greeting + "\nI’d like to plan a trek in Nepal.")}
+          rel="noreferrer"
+          target="_blank"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeLinejoin="round"
+          >
+            <path d="M3.4 17A10 10 0 1 1 7 20.6L2 22Z" />
+            <path
+              fill="currentColor"
+              stroke="none"
+              d="M8.9 6.6c-.6 0-1 .2-1.4.7-.7.9-1 2.1-.2 3.9 1.5 3.1 4.6 5.5 7.3 5.8 1.2.2 2.8-.6 3-2 .1-.5 0-.7-.3-.9l-2.5-1.2c-.4-.2-.6-.1-.9.3l-.8 1c-1.6-.6-3.2-2.1-3.8-3.4l.8-1c.3-.4.2-.7.1-1l-.8-1.9c-.1-.2-.3-.3-.5-.3Z"
+            />
+          </svg>
+        </a>
         <span className="divider" />
         <Action to="planner/">Plan Your Trek</Action>
         <button
@@ -187,9 +211,7 @@ export function End() {
         </p>
         <div className="row justify-center">
           <Action to="planner/">Plan My Trek</Action>
-          <Action style="ghost" to="contact/">
-            Talk to a Local Guide
-          </Action>
+          <WhatsApp label="Talk to a Local Guide" style="ghost" />
         </div>
       </div>
     </section>
@@ -209,6 +231,7 @@ export function Footer() {
             <a className="flex items-center gap-2" href={base + "planner/"}>
               Plan your trek <ArrowUpRight size={16} />
             </a>
+            <WhatsApp style="mt-5" />
           </div>
           {Object.keys(groups).map((name) => (
             <div key={name}>

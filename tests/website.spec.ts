@@ -142,3 +142,150 @@ test("finder, seasonal guide and planner export", async ({ page, context }) => {
     "Travelers: 2",
   );
 });
+
+function checkDraft(href: string, values: string[]) {
+  const dest = new URL(href);
+  expect(dest.origin + dest.pathname).toBe("https://wa.me/9779849380594");
+  expect([...dest.searchParams.keys()]).toEqual(["text"]);
+  const body = dest.searchParams.get("text");
+  for (const v of values) expect(body).toContain(v);
+}
+
+test("search panel, shareable filters, seasonal inquiries, gallery and print", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Up to 10 days" }).click();
+  await expect(page.locator(".featured .trek")).toHaveCount(2);
+  for (const [label, value] of [
+    ["Destination", "Everest"],
+    ["When", "Mar"],
+    ["Duration", "12"],
+    ["Difficulty", "Challenging"],
+  ]) {
+    await page.locator(".quick").getByLabel(label).selectOption(value);
+  }
+  await page.getByRole("button", { name: "Find Treks" }).click();
+  await expect(page.locator(".trek")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator(".trek")).toHaveCount(1);
+  checkDraft(
+    (await page
+      .getByRole("link", { name: "Send preferences on WhatsApp" })
+      .getAttribute("href"))!,
+    [
+      "Region: Everest",
+      "Travel month: Mar",
+      "Days available: 12",
+      "Difficulty: Challenging",
+      "Everest Base Camp",
+    ],
+  );
+  await page.locator(".trek h3 a").click();
+  await page.locator(".monthGrid").getByText("Jun").click();
+  checkDraft((await page.locator(".monthBox .chat").getAttribute("href"))!, [
+    "Everest Base Camp",
+    "Jun",
+  ]);
+  await page.getByText("View full itinerary").click();
+  await expect(page.locator("#all-days li")).toHaveCount(12);
+  await page.getByText("Hide full itinerary").click();
+  await page.locator(".gallery button").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("dialog")).toContainText("2 / 3");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#all-days")).toBeVisible();
+  await expect(page.locator(".stickybar")).not.toBeVisible();
+});
+
+test("trek finder opens a WhatsApp draft with every preference, even with no match", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.open = (url) => {
+      document.title = String(url);
+      return null;
+    };
+  });
+  await page.goto("finder/");
+  for (const [label, value] of [
+    ["Days available", "9"],
+    ["Altitude limit", "4000"],
+    ["Budget per person", "2400"],
+  ])
+    await page.getByLabel(label).fill(value);
+  for (const [label, value] of [
+    ["Travel month", "Aug"],
+    ["Difficulty", "Moderate"],
+    ["Experience", "First trek"],
+    ["Preferred scenery", "Villages"],
+  ])
+    await page.getByLabel(label).selectOption(value);
+  await page.getByRole("button", { name: "Ask on WhatsApp" }).click();
+  checkDraft(await page.title(), [
+    "Days available: 9",
+    "Experience: First trek",
+    "Difficulty: Moderate",
+    "Preferred scenery: Villages",
+    "Travel month: Aug",
+    "Altitude limit (m): 4000",
+    "Budget per person (USD): 2400",
+    "No exact match",
+  ]);
+  await page.getByLabel("Travel month").selectOption("Oct");
+  await page.getByRole("button", { name: "Ask on WhatsApp" }).click();
+  checkDraft(await page.title(), [
+    "Travel month: Oct",
+    "Matching treks: Langtang Valley",
+  ]);
+});
+
+test("planner WhatsApp draft includes every step and preserves special characters", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.open = (url) => {
+      document.title = String(url);
+      return null;
+    };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("planner/?trek=mustang");
+  await expect(page.locator("select")).toHaveValue("Upper Mustang");
+  const next = page.getByText("Continue", { exact: true });
+  await next.click();
+  await page.locator("input").fill("July & August");
+  await next.click();
+  await page.locator("input").fill("4");
+  await next.click();
+  await page.locator("select").selectOption("Multi-day treks");
+  await next.click();
+  await page
+    .getByLabel("Accommodation")
+    .selectOption("Comfort lodge where available");
+  await page.getByLabel("Travel style").selectOption("Family journey");
+  await next.click();
+  await page.locator("input").fill("$950–1,200");
+  await page.locator("textarea").fill("Vegetarian & 1 child\nRoom #2? नेपाली");
+  await next.click();
+  await page.getByLabel("Full name").fill("Travel Test");
+  await page.getByLabel("Email address").fill("test+trip@example.org");
+  const summary = await page.locator(".plan pre").innerText();
+  await page.getByRole("button", { name: "Continue to WhatsApp" }).click();
+  checkDraft(await page.title(), [
+    "Upper Mustang",
+    "July & August",
+    "Travelers: 4",
+    "Multi-day treks",
+    "Comfort lodge where available",
+    "Family journey",
+    "$950–1,200",
+    "Vegetarian & 1 child\nRoom #2? नेपाली",
+    "Travel Test",
+    "test+trip@example.org",
+    summary,
+  ]);
+});
