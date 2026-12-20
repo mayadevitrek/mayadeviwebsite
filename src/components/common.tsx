@@ -1,0 +1,101 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { gallery } from "../data/content";
+export const base = import.meta.env.BASE_URL;
+export const img = (id: string) => base + "images/" + id + ".webp";
+export function Picture({
+  id,
+  priority = false,
+}: {
+  id: string;
+  priority?: boolean;
+}) {
+  return (
+    <picture>
+      {id === "hero" && (
+        <>
+          <source
+            media="(max-width: 740px)"
+            type="image/avif"
+            srcSet={base + "images/hero-small.avif"}
+          />
+          <source media="(max-width: 740px)" srcSet={img("hero-small")} />
+        </>
+      )}
+      <img
+        src={img(id)}
+        alt={gallery[id]}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+      />
+    </picture>
+  );
+}
+export function Action({
+  to,
+  children,
+  style = "",
+}: {
+  to: string;
+  children: ReactNode;
+  style?: string;
+}) {
+  return (
+    <a href={base + to} className={"btn " + style}>
+      {children}
+      <ArrowUpRight size={19} />
+    </a>
+  );
+}
+export function Label({ children }: { children: ReactNode }) {
+  return <div className="label">{children}</div>;
+}
+export function useList(key: string) {
+  const [items, set] = useState<string[]>([]);
+  useEffect(() => {
+    function read() {
+      try {
+        const list = JSON.parse(localStorage.getItem(key) || "[]");
+        if (Array.isArray(list)) set(list);
+      } catch {
+        /* private storage */
+      }
+    }
+    read();
+    window.addEventListener("storage", read);
+    return () => window.removeEventListener("storage", read);
+  }, [key]);
+  function toggle(id: string) {
+    const next = items.includes(id)
+      ? items.filter((i) => i !== id)
+      : [...items, id];
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      /* keep state in memory */
+    }
+    set(next);
+  }
+  return { items, toggle };
+}
+export function useQuery(key: string) {
+  const [val, set] = useState("");
+  useEffect(
+    () => set(new URLSearchParams(location.search).get(key) || ""),
+    [key],
+  );
+  return val;
+}
+export function Accordion({ rows }: { rows: [string, string][] }) {
+  return (
+    <div className="accordion">
+      {rows.map(([q, a]) => (
+        <details key={q}>
+          <summary>{q}</summary>
+          <p>{a}</p>
+        </details>
+      ))}
+    </div>
+  );
+}

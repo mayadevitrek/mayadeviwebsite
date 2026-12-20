@@ -1,0 +1,144 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+const errors: string[] = [];
+test.beforeEach(async ({ page }) => {
+  errors.length = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+});
+test.afterEach(() => expect(errors).toEqual([]));
+test("static paths, assets and noindex", async ({ request }) => {
+  const urls = [
+    ...readFileSync("dist/sitemap.xml", "utf8").matchAll(
+      /<loc>[^<]+?mayadeviwebsite\/([^<]*)<\/loc>/g,
+    ),
+  ];
+  expect(urls.length).toBeGreaterThanOrEqual(30);
+  for (const [, path] of urls) {
+    const res = await request.get("./" + path);
+    expect(res.ok()).toBeTruthy();
+    const html = await res.text();
+    expect(html).toContain("noindex");
+    expect(html).toContain("<h1");
+    expect(html).not.toContain("Loading…");
+    for (const [, relative] of html.matchAll(
+      /(?:href|src|srcSet)="\/mayadeviwebsite\/([^"?#]*)/gi,
+    )) {
+      expect(
+        existsSync(
+          join("dist", relative, relative.endsWith("/") ? "index.html" : ""),
+        ),
+        path + ": " + relative,
+      ).toBeTruthy();
+    }
+  }
+});
+test("home layout, navigation and motion controls", async ({ page }) => {
+  for (const width of [390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("./");
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await page.getByLabel("Next landscape").click();
+    await expect(page.locator(".location")).toContainText("Annapurna");
+    await page.getByLabel("Previous landscape").click();
+    await page.getByLabel("Pause motion").click();
+    await expect(page.locator(".hero")).toHaveClass(/still/);
+    if (width < 1061) await page.getByLabel("Menu", { exact: true }).click();
+    else await page.locator("nav").getByText("Treks", { exact: true }).click();
+    await expect(
+      page.getByRole("banner").getByText("Explore Treks"),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+});
+test("catalog, filters, comparison, saved treks and map", async ({ page }) => {
+  await page.goto("treks/");
+  await page.getByRole("textbox", { name: "Search treks" }).fill("gokyo");
+  await expect(page.locator(".trek")).toHaveCount(1);
+  await page.getByLabel("Save Gokyo Lakes").click();
+  await page.getByText("Clear filters").click();
+  await page.getByRole("combobox", { name: "Region" }).selectOption("Everest");
+  await expect(page.locator(".trek")).toHaveCount(2);
+  await page.getByLabel("List view").click();
+  await page.getByLabel("Sort").selectOption("Lowest first");
+  await expect(page.locator(".list h3").first()).toContainText("Gokyo");
+  await page
+    .getByRole("checkbox", { name: "Compare", exact: true })
+    .first()
+    .check();
+  await page.getByLabel("Map view").click();
+  await expect(page.locator(".atlas canvas")).toBeVisible();
+  await page.locator(".atlas button.marker").last().click();
+  await page.getByText("Compare (1/3)").click();
+  await expect(page.locator("table")).toContainText("Gokyo Lakes");
+  await page.getByLabel("Saved treks").click();
+  await expect(page.locator(".trek")).toHaveCount(1);
+});
+test("3D playback and controls", async ({ page }) => {
+  await page.goto("expedition/");
+  await page.locator(".scene").scrollIntoViewIfNeeded();
+  await expect(page.locator(".scene canvas")).toBeVisible({ timeout: 15000 });
+  await page.getByText("Play route").click();
+  await expect(page.locator(".route h3")).toContainText("Day 2", {
+    timeout: 8000,
+  });
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByLabel("Reset view").click();
+  await page.getByText("2D map").click();
+  await expect(page.locator(".diagram")).toBeVisible();
+});
+test("unavailable WebGL, itinerary and packing", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: () => null,
+    });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("treks/everest/");
+  await page.reload();
+  await page.getByLabel("Next day").click();
+  await expect(page.locator(".route h3")).toContainText("Namche");
+  await page.locator(".profile button").nth(7).click();
+  await expect(page.locator(".route h3")).toContainText("Base Camp");
+  await page.locator(".packing input").first().check();
+  await page.reload();
+  await expect(page.locator(".packing input").first()).toBeChecked();
+  await expect(page.locator(".diagram")).toBeVisible();
+});
+test("finder, seasonal guide and planner export", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-write", "clipboard-read"]);
+  await page.goto("guide/");
+  await page.getByRole("button", { name: "Aug" }).click();
+  await expect(page.locator(".info .textlink")).toHaveText("Upper Mustang");
+  await page.goto("finder/");
+  await page.getByLabel("Preferred scenery").selectOption("Lakes");
+  await page.getByText("Find My Trek").click();
+  await expect(page.locator(".trek h3").first()).toHaveText("Gokyo Lakes");
+  await page.goto("planner/?trek=gokyo");
+  await expect(page.locator("select")).toHaveValue("Gokyo Lakes");
+  const next = page.getByText("Continue");
+  await next.click();
+  await page.locator("input").fill("October");
+  await next.click();
+  await page.locator("input").fill("2");
+  for (let i = 0; i < 4; i++) await next.click();
+  await page.getByLabel("Full name").fill("Test User");
+  await page.getByLabel("Email address").fill("test@example.org");
+  await page.getByText("Copy inquiry").click();
+  await expect(page.getByRole("status")).toContainText("Copied");
+  const download = page.waitForEvent("download");
+  await page.getByText("Download", { exact: true }).click();
+  expect(readFileSync(await (await download).path(), "utf8")).toContain(
+    "Travelers: 2",
+  );
+});
