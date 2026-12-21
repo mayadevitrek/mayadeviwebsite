@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 941" preserveAspectRatio="none">
+  <filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter>
+  <mask id="valley">
+    <rect width="100%" height="100%" fill="white"/>
+    <g fill="black" filter="url(#soft)">
+      <path d="M-20 815L160 827 315 881 475 920 699 943 820 864 865 829 895 808 952 803 1005 773 1070 754 1068 735 1127 721 1144 702 1180 705 1215 716 1232 686 1288 646 1310 650 1330 645 1360 648 1407 644 1433 633 1480 601 1504 603 1520 587 1534 584 1556 564 1589 553 1608 556 1625 538 1653 533 1688 505V960H-20Z"/>
+      <path transform="translate(1280 450) scale(.33333)" d="M214 180L207 127 234 97Q262 91 277 108L285 164Q339 159 331 207L358 271 339 367 322 395 327 453 338 544 331 610 294 610 280 471 263 420 255 473 263 609H194V583L218 572 203 461 199 350 207 296Q176 344 142 355L130 318 148 297 153 305 169 272Q181 186 214 180Z"/>
+      <path d="M1325 650L1329 552" stroke="black" stroke-width="3"/>
+    </g>
+  </mask>
+  <rect width="100%" height="100%" fill="white" mask="url(#valley)"/>
+</svg>

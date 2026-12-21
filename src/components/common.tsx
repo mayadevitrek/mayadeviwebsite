@@ -16,9 +16,11 @@ const mobileImages = new Set([
 export function Picture({
   id,
   priority = false,
+  tallCrop = false,
 }: {
   id: string;
   priority?: boolean;
+  tallCrop?: boolean;
 }) {
   return (
     <picture>
@@ -35,7 +37,7 @@ export function Picture({
           />
         </>
       )}
-      {mobileImages.has(id) && (
+      {mobileImages.has(id) && !tallCrop && (
         <source
           media="(max-width:760px)"
           type="image/avif"

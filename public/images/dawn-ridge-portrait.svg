@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 1457" preserveAspectRatio="none">
+  <filter id="soft"><feGaussianBlur stdDeviation="1.25"/></filter>
+  <mask id="valley">
+    <rect width="100%" height="100%" fill="white"/>
+    <g fill="black" filter="url(#soft)">
+      <path d="M684 562L715 557 765 559 795 550 831 558V990L0 835V694L372 764 542 688 658 668 647 591Z"/>
+      <path transform="translate(682 434) scale(.33333)" d="M144 118Q137 99 158 83Q178 90 174 117L188 129 202 132 220 196 206 250 195 253 193 311 189 378H170L164 290 163 380H136L142 356 128 235 135 203 110 251 99 241 129 137Z"/>
+      <path d="M714 560L719 510M758 560L749 516" stroke="black" stroke-width="3"/>
+    </g>
+  </mask>
+  <rect width="100%" height="100%" fill="white" mask="url(#valley)"/>
+</svg>

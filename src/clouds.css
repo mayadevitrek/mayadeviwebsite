@@ -1,0 +1,215 @@
+/* Keep the wind and terrain in the same coordinates as the underlying cover image. */
+.landscape {
+  container-type: size;
+  --focus-x: 65%;
+  --focus-y: 26%;
+  --ratio: calc(1672 / 941);
+}
+.landscape :is(img, canvas) {
+  object-position: var(--focus-x) var(--focus-y);
+}
+.clouds {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  left: var(--focus-x);
+  top: var(--focus-y);
+  width: max(100cqw, calc(100cqh * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  transform: translate(calc(-1 * var(--focus-x)), calc(-1 * var(--focus-y)));
+  overflow: hidden;
+}
+/* Track the small parallax of the foreground in the depth mesh. */
+.landscape:has(canvas) .clouds {
+  translate: calc(var(--x, 0) * 0.51%) calc(var(--y, 0) * 0.44%);
+}
+/* Keep the foreground ridge and the walker in front of the valley. */
+[data-scene="dawn"] .clouds {
+  mask: url("/images/dawn-ridge.svg") 0 0/100% 100%;
+}
+.clouds > div {
+  position: absolute;
+  left: -4%;
+  width: 108%;
+  transform-origin: center;
+  transform: rotate(var(--slope));
+  mask-image: linear-gradient(
+    90deg,
+    transparent var(--start, 0%),
+    #000 var(--full, 45%),
+    #000 100%
+  );
+}
+.clouds > div::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100% 0 0;
+  background: var(--bank) 0 0/50% 100% repeat-x;
+  /* The layer ends exactly one tile away, ready for the next cycle.
+     The hero starts paused. Visitors can opt in even with reduced motion. */
+  animation: wind var(--period) linear infinite var(--offset) !important;
+}
+@keyframes wind {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.hero:is(.still, [data-offscreen]) .clouds > div::before,
+body:has(.walk[open]) .clouds > div::before {
+  animation-play-state: paused !important;
+}
+.highWind {
+  --bank: url("/images/sunlit.webp");
+  --period: 163s;
+  --offset: -50s;
+  --slope: -7deg;
+  --start: 37%;
+  --full: 87%;
+  top: 15%;
+  height: 14%;
+  opacity: 0.41;
+  filter: brightness(1.18);
+}
+.sunCloud {
+  --bank: url("/images/sunlit.webp");
+  --period: 128s;
+  --offset: -13s;
+  --slope: -9deg;
+  --start: 35%;
+  --full: 70%;
+  top: 51.4%;
+  height: 20.8%;
+  opacity: 0.76;
+}
+.lowCloud {
+  --bank: url("/images/valley.webp");
+  --period: 91s;
+  --offset: -31s;
+  --slope: -6deg;
+  --start: 15%;
+  --full: 56%;
+  top: 57%;
+  height: 21.5%;
+  opacity: 0.6;
+}
+.veil {
+  --bank: url("/images/valley.webp");
+  --period: 65s;
+  --offset: -8s;
+  --slope: -10deg;
+  --start: 21%;
+  --full: 60%;
+  top: 66%;
+  height: 17%;
+  opacity: 0.47;
+}
+[data-scene="annapurna-wide"] .clouds {
+  mask-image: linear-gradient(149deg, #000 43%, transparent 59%);
+}
+[data-scene="annapurna-wide"] .sunCloud {
+  top: 37%;
+  opacity: 0.38;
+  --slope: -5deg;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 15%,
+    #000 48%,
+    transparent 77%
+  );
+}
+[data-scene="annapurna-wide"] .lowCloud {
+  top: 44%;
+  opacity: 0.55;
+  --slope: -3deg;
+  --start: 0%;
+  --full: 32%;
+}
+[data-scene="annapurna-wide"] .veil {
+  top: 54%;
+  opacity: 0.36;
+  --slope: 4deg;
+}
+[data-scene="gokyo-wide"] .clouds {
+  mask-image: linear-gradient(160deg, black 30%, transparent 54%);
+}
+[data-scene="gokyo-wide"] .highWind {
+  top: 12%;
+  --start: 0%;
+  --full: 37%;
+  opacity: 0.64;
+}
+[data-scene="gokyo-wide"] .sunCloud {
+  display: none;
+}
+[data-scene="gokyo-wide"] .lowCloud {
+  top: 35%;
+  --slope: -8deg;
+  --start: 0%;
+  --full: 40%;
+  opacity: 0.65;
+}
+[data-scene="gokyo-wide"] .veil {
+  top: 38%;
+  opacity: 0.48;
+  --start: 0%;
+  --full: 28%;
+}
+@media (max-width: 1050px) {
+  .landscape {
+    --focus-x: 74%;
+    --focus-y: 50%;
+  }
+}
+@media (max-width: 760px) {
+  .landscape[data-scene="annapurna-wide"] {
+    --focus-x: 88%;
+  }
+  .landscape[data-scene="gokyo-wide"] {
+    --focus-x: 62%;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .landscape[data-scene="dawn"] {
+    --ratio: calc(820 / 1457);
+    --focus-x: 79%;
+    --focus-y: 34%;
+  }
+  [data-scene="dawn"] .clouds {
+    mask: url("/images/dawn-ridge-portrait.svg") 0 0/100% 100%;
+  }
+  [data-scene="dawn"] .highWind {
+    top: 8.8%;
+    height: 6.8%;
+    --slope: 5deg;
+    --start: 0%;
+    --full: 32%;
+    opacity: 0.32;
+    --period: 120s;
+  }
+  [data-scene="dawn"] .sunCloud {
+    top: 29.6%;
+    height: 9.5%;
+    --slope: -11deg;
+    --start: 25%;
+    --full: 85%;
+    opacity: 0.62;
+    --period: 74s;
+  }
+  [data-scene="dawn"] .lowCloud {
+    top: 31.8%;
+    height: 12%;
+    --period: 53s;
+    --start: 0%;
+    --full: 45%;
+  }
+  [data-scene="dawn"] .veil {
+    top: 35%;
+    height: 12%;
+    --period: 44s;
+    --start: 0%;
+    --full: 36%;
+  }
+}

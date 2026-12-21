@@ -11,7 +11,8 @@ import { Action, Label, Picture } from "../components/common";
 import { Card } from "../components/Cards";
 import { Explorer } from "../components/Route";
 import { Finder } from "./Discover";
-import { treks } from "../data/treks";
+import { byId, treks } from "../data/treks";
+const signature = ["annapurna", "everest", "gokyo"].map((id) => byId(id)!);
 const collections = [
   "Signature treks",
   "Up to 10 days",
@@ -22,7 +23,7 @@ const collections = [
 export default function Home() {
   const [tab, choose] = useState(0);
   const featured = [
-    treks.slice(0, 3),
+    signature,
     treks.filter((t) => t.stages.length <= 10),
     treks.filter((t) => t.stages.some((d) => d[1] > 5000)),
     treks.filter((t) => t.scenery === "Villages"),

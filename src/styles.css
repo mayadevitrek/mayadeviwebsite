@@ -291,7 +291,6 @@ footer a:hover,
   padding: calc(var(--bar) + 68px) 7.2vw 130px;
 }
 .landscape,
-.mist,
 .hero:after,
 .banner:after,
 .banner picture,
@@ -320,10 +319,6 @@ footer a:hover,
   position: absolute;
   inset: 0;
 }
-.landscape img,
-.landscape canvas {
-  object-position: 65% 50%;
-}
 @keyframes appear {
   from {
     opacity: 0.6;
@@ -343,20 +338,6 @@ footer a:hover,
       #051319ba
     ),
     linear-gradient(90deg, #061821a6, #08192763 38%, transparent 71%);
-}
-.mist {
-  background: radial-gradient(
-    ellipse 40% 10% at 50% 67%,
-    #e4f0ff2b,
-    transparent
-  );
-  animation: drift 20s infinite alternate ease-in-out;
-}
-@keyframes drift {
-  to {
-    transform: translate3d(-15%, 4%, 0);
-    opacity: 0.3;
-  }
 }
 .heroText {
   margin-top: 2.8vh;
@@ -595,10 +576,6 @@ footer a:hover,
   .hero p {
     max-width: 26em;
   }
-  .landscape img,
-  .landscape canvas {
-    object-position: 61% center;
-  }
   .footergrid {
     grid-template-columns: 1.5fr 1fr 1fr;
   }
@@ -673,9 +650,6 @@ footer a:hover,
       #071924a6 54%,
       #07151bc9 100%
     );
-  }
-  .landscape img {
-    object-position: 76% 50%;
   }
   .heroBottom {
     bottom: 4.5%;

@@ -38,11 +38,15 @@ const landscapes = [
 ];
 export default function Hero() {
   const [slide, setSlide] = useState(0),
-    [still, setStill] = useState(false);
+    [still, setStill] = useState(true);
   const el = useRef<HTMLElement>(null);
   const touch = useRef<[number, number] | null>(null);
   useEffect(() => {
     const scene = el.current!;
+    const visibility = new IntersectionObserver(([entry]) => {
+      scene.toggleAttribute("data-offscreen", !entry.isIntersecting);
+    });
+    visibility.observe(scene);
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setStill(media.matches);
     sync();
@@ -54,18 +58,13 @@ export default function Hero() {
     }
     scene.addEventListener("pointermove", onMove);
     return () => {
+      visibility.disconnect();
       scene.removeEventListener("pointermove", onMove);
       media.removeEventListener("change", sync);
     };
   }, []);
   useEffect(() => {
-    if (
-      still ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      innerWidth < 900 ||
-      navigator.hardwareConcurrency < 4
-    )
-      return;
+    if (still || innerWidth < 900 || navigator.hardwareConcurrency < 4) return;
     let cancelled = false,
       cleanup: (() => void) | undefined;
     import("./depth")
@@ -105,9 +104,14 @@ export default function Hero() {
         className={slide ? "landscape fade" : "landscape"}
         data-scene={id}
       >
-        <Picture id={id} priority />
+        <Picture id={id} priority tallCrop />
+        <div className="clouds" aria-hidden="true">
+          <div className="highWind" />
+          <div className="sunCloud" />
+          <div className="lowCloud" />
+          <div className="veil" />
+        </div>
       </div>
-      <div className="mist" />
       <div className="heroText">
         <div className="heroKicker">
           <span aria-hidden="true" className="flags">

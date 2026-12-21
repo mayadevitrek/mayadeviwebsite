@@ -96,10 +96,6 @@
 .hero p {
   margin: 16px 0 29px;
 }
-.hero .landscape img,
-.hero .landscape canvas {
-  object-position: 65% 26%;
-}
 .featured {
   padding-block: clamp(56px, 6vw, 112px);
 }
@@ -265,9 +261,6 @@ footer .btn.chat:hover {
   .hero {
     min-height: max(680px, 93svh);
     padding: 175px 5vw 150px;
-  }
-  .hero .landscape img {
-    object-position: 76% center;
   }
   .heroBottom {
     bottom: 70px;

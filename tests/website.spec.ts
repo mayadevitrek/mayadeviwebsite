@@ -462,3 +462,68 @@ test("expanded trek filters retain each answer and preserve shareable URLs", asy
   await page.locator(".filterTag").last().click();
   await expect(page.locator(".trek h3")).toHaveText("Langtang Valley");
 });
+
+test("Signature treks use the requested order and retain it after filtering", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const cards = page.locator(".featured .trek h3 a");
+  const names = ["Annapurna Base Camp", "Everest Base Camp", "Gokyo Lakes"];
+  await expect(cards).toHaveText(names);
+  for (const [i, id] of ["annapurna", "everest", "gokyo"].entries()) {
+    await expect(cards.nth(i)).toHaveAttribute(
+      "href",
+      "/mayadeviwebsite/treks/" + id + "/",
+    );
+  }
+  await page.getByRole("button", { name: "Up to 10 days" }).click();
+  await expect(cards).toHaveCount(2);
+  await page.getByRole("button", { name: "Signature treks" }).click();
+  await expect(cards).toHaveText(names);
+});
+
+test("clouds move independently and respect pause, visibility and reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  const clouds = page.locator(".clouds");
+  const status = () =>
+    clouds.evaluate((el) =>
+      el.getAnimations({ subtree: true }).map((a) => a.playState),
+    );
+  const offset = () =>
+    clouds
+      .locator(".sunCloud")
+      .evaluate((el) => getComputedStyle(el, "::before").transform);
+  await expect.poll(status).toEqual(Array(4).fill("paused"));
+  await expect(clouds).toHaveCSS("mask-image", /dawn-ridge-portrait.svg/);
+  await page.getByLabel("Enable motion").click();
+  await expect.poll(status).toEqual(Array(4).fill("running"));
+  const start = await offset();
+  await expect.poll(offset).not.toBe(start);
+  const periods = await clouds.evaluate(
+    (el) =>
+      new Set(
+        el
+          .getAnimations({ subtree: true })
+          .map((a) => a.effect?.getTiming().duration),
+      ).size,
+  );
+  expect(periods).toBe(4);
+  await page.getByLabel("Pause motion").click();
+  await expect.poll(status).toEqual(Array(4).fill("paused"));
+  const paused = await offset();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(clouds).toHaveCSS("mask-image", /dawn-ridge.svg/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(offset).toBe(paused);
+  await page.getByLabel("Enable motion").click();
+  await page
+    .locator("#featured")
+    .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await expect.poll(status).toEqual(Array(4).fill("paused"));
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(status).toEqual(Array(4).fill("running"));
+});

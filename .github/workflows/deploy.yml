@@ -52,8 +52,11 @@ jobs:
                curl --fail --silent --show-error --max-time 15 "$site/treks/everest/" -o "$RUNNER_TEMP/trek.html" &&
                grep -Fq 'Everest Base Camp Trek' "$RUNNER_TEMP/trek.html" &&
                curl --fail --silent --show-error --max-time 15 "$site/images/dawn.webp" -o "$RUNNER_TEMP/dawn.webp" &&
-               cmp -s public/images/dawn.webp "$RUNNER_TEMP/dawn.webp"; then
-              echo "Homepage, search panel, WhatsApp destination, noindex, nested trek page and hero verified."
+               cmp -s public/images/dawn.webp "$RUNNER_TEMP/dawn.webp" &&
+               grep -Fq 'class="clouds"' "$RUNNER_TEMP/home.html" &&
+               curl --fail --silent --show-error --max-time 15 "$site/images/sunlit.webp" -o "$RUNNER_TEMP/sunlit.webp" &&
+               cmp -s public/images/sunlit.webp "$RUNNER_TEMP/sunlit.webp"; then
+              echo "Homepage, search panel, WhatsApp destination, noindex, nested trek page, hero and clouds verified."
               exit 0
             fi
             sleep 8

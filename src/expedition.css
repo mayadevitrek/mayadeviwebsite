@@ -70,13 +70,6 @@
 .quick .btn {
   border-radius: 6px;
 }
-.mist {
-  background: radial-gradient(
-    ellipse 42% 6% at 55% 60%,
-    #e4f0ff18,
-    transparent
-  );
-}
 .storyLaunch {
   display: inline-flex;
   align-items: center;
@@ -290,10 +283,6 @@
   }
 }
 @media (min-width: 761px) and (max-width: 1050px) {
-  .hero .landscape img,
-  .hero .landscape canvas {
-    object-position: 74% 50%;
-  }
   .hero h1 {
     font-size: 7vw;
   }
@@ -315,9 +304,6 @@
       #03152380 54%,
       #02161ecc 100%
     );
-  }
-  .hero .landscape[data-scene="dawn"] img {
-    object-position: 79% 34%;
   }
   .hero .heroKicker {
     font-size: 10px;
@@ -1439,12 +1425,6 @@ body:has(.tripPlanner) header {
   }
 }
 @media (max-width: 760px) {
-  .hero .landscape[data-scene="annapurna-wide"] img {
-    object-position: 88% 50%;
-  }
-  .hero .landscape[data-scene="gokyo-wide"] img {
-    object-position: 62% 50%;
-  }
   .hero:has(.fade):after {
     background: linear-gradient(
       180deg,
