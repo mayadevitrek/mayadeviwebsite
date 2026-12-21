@@ -43,3 +43,26 @@ The initial main deployment succeeded via Actions run 50608602374. The cloud run
 - The planner and finder open WhatsApp drafts at the owner-supplied number. Additional WhatsApp links include search results, comparisons, seasonal choices and packing selections. Visitors must confirm in WhatsApp. No server submission or delivery tracking. The privacy page explains message sharing.
 - Type checking, lint, build, three unit tests and nine Playwright scenarios passed. Verified special characters, Unicode, line breaks and every planner/finder field using intercepted WhatsApp drafts. No messages were sent. Checked all 30 pages at 390 px and confirmed the sample Everest printout included day 12 even when the screen itinerary was collapsed.
 - The cloud proxy blocked the requested reference sites, so this iteration used the existing preview and original brief. A restricted network configuration draft awaits application for external review. The Lighthouse results above document the previous version.
+
+## Illustrated trail experience
+
+- Added a responsive sunrise cover and three landscape introductions, each with a matching full-screen journey. Six trek stories use artwork tied to sample itinerary days. Playback, keyboard navigation, touch gestures and optional locally synthesized audio work without third-party media requests. A time-of-day selector covers village life, food and trail etiquette.
+- Rebuilt the six illustrative route profiles. A common day-by-day function places the route and markers in the 2D diagram and Three.js relief. The interactive elevation chart, itinerary, story shortcut and day-specific WhatsApp draft follow the visitor’s selection. Horizontal spacing represents the sequence of travel days. The relief uses procedural ridges and sample heights. It has no navigational accuracy.
+- Added visual scenery preferences, compact filters, shareable comparisons, common travel months and day profiles on a fixed vertical scale. The planner shows route details and supports monthly shortcuts and edits. The contact and team pages offer a WhatsApp draft with the selected topic, trek and visitor’s question. Visitors review and send drafts in WhatsApp. No booking, backend storage or automatic delivery is implied.
+- Reduced mobile image and display font transfer sizes, deferred WebGL detection and fixed the catalog heading order. The tests still check the GitHub Pages subpath, preview indexing settings and fallback behavior.
+
+### Performance and accessibility observations
+
+Local production build on the GitHub project subpath, one mobile Lighthouse simulation per page after the asset changes. Field measurements may differ.
+
+| Page | Performance | Accessibility | Best practices | SEO | LCP | CLS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Home | 97 | 100 | 100 | 66 | 1.3 s | 0.000 |
+| Explore treks | 100 | 100 | 100 | 66 | 1.8 s | 0.003 |
+| Everest Base Camp | 98 | 100 | 100 | 66 | 1.8 s | 0.010 |
+
+The public preview deliberately retains noindex. The accessibility scores cover automated checks on these three pages only. Physical devices, assistive technology and other browsers still need review. Operator approval is outstanding for sample routes and heights, dates, pricing, policies, guide credentials and photography. No guest testimonials or confirmed departures were supplied.
+
+### Release checks
+
+TypeScript, ESLint, five unit tests, the static build and 16 Chromium Playwright scenarios passed. The production preview rendered 30 routes and the 404 page. The 390 px sweep of the 30 routes reported no horizontal overflow or browser errors. Checked key layouts at 320, 390, 768, 1024, 1440 and 1920 px. Also checked the timed transition, swipe handling, reduced motion, orbit controls and diagram fallback. WhatsApp tests read or intercepted draft links, including edits, multiple lines and Unicode. No messages were sent.

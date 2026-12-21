@@ -6,24 +6,37 @@ import {
   departures,
   company,
 } from "../data/content";
+import { TrailStory } from "../components/TrailStory";
+import { treks } from "../data/treks";
 import { End } from "../components/Layout";
 import { Contact, Gallery, Packing, Seasons } from "../components/Extras";
 import { Action, Accordion, Label, Picture } from "../components/common";
 export default function Info({ path }: { path: string }) {
   const article = posts[path.split("/")[1]];
   let body;
-  if (guides[path])
+  if (path === "about") {
     body = (
-      <>
-        <Accordion rows={guides[path]} />
-        {path === "about" && (
+      <div className="split story aboutStory">
+        <div>
+          <h2>
+            What kind of day would you like <em>on the trail?</em>
+          </h2>
+          <p>{guides.about[0][1]}</p>
+          <p>{guides.about[1][1]}</p>
           <div className="row">
             <Action to="team/">Meet Our Team</Action>
             <Action to="stories/" style="green">
               Traveler Stories
             </Action>
           </div>
-        )}
+        </div>
+        <Picture id="caravan" />
+      </div>
+    );
+  } else if (guides[path])
+    body = (
+      <>
+        <Accordion rows={guides[path]} />
         {path === "essentials" && <Packing />}
         {path === "guide" && (
           <>
@@ -51,8 +64,26 @@ export default function Info({ path }: { path: string }) {
         )}
       </>
     );
-  else if (article) body = article.paragraphs.map((p) => <p key={p}>{p}</p>);
-  else
+  else if (article) {
+    const khumbu = path.endsWith("two-khumbu-trails");
+    body = (
+      <>
+        {article.paragraphs.map((p, i) => (
+          <div className="articlePart" key={p}>
+            <p>{p}</p>
+            {i === 0 && <Picture id={khumbu ? "gokyo-wide" : "dal-bhat"} />}
+          </div>
+        ))}
+        {khumbu ? (
+          <Action to="compare/?trips=everest,gokyo">
+            Compare the two trails
+          </Action>
+        ) : (
+          <Action to="essentials/">What to pack</Action>
+        )}
+      </>
+    );
+  } else
     switch (path) {
       case "gallery":
         body = (
@@ -87,12 +118,8 @@ export default function Info({ path }: { path: string }) {
           ))
         ) : (
           <>
-            <p>
-              Team profiles are pending verification. Ask who would lead your
-              trek, which languages they speak and what training they have for
-              your route.
-            </p>
-            <Contact />
+            <p>Individual guide profiles are awaiting verification.</p>
+            <Contact team />
           </>
         );
         break;
@@ -119,10 +146,18 @@ export default function Info({ path }: { path: string }) {
         ) : (
           <>
             <p>
-              No verified traveler stories have been published in this preview.
-              Read our field notes on trekking in Nepal.
+              Verified guest accounts are still to come. In the meantime,
+              explore our illustrated guides to three sample treks.
             </p>
-            <Action to="blog/">Trail Journal</Action>
+            <div className="cards">
+              {[treks[0], treks[1], treks[4]].map((t) => (
+                <article key={t.id}>
+                  <Picture id={t.id} />
+                  <h2 className="storyTitle">{t.name}</h2>
+                  <TrailStory trek={t} />
+                </article>
+              ))}
+            </div>
           </>
         );
         break;
@@ -170,10 +205,18 @@ export default function Info({ path }: { path: string }) {
       <section
         className={
           "wrap section info " +
-          (!["gallery", "blog"].includes(path) ? "max-w-3xl" : "")
+          (!["gallery", "blog", "contact", "team", "about", "stories"].includes(
+            path,
+          )
+            ? "max-w-3xl"
+            : "")
         }
       >
-        <Label>{article ? "Trail journal" : "Maya Devi Trekking"}</Label>
+        <Label>
+          <h2 className="smalltitle">
+            {article ? "Trail journal" : "Maya Devi Trekking"}
+          </h2>
+        </Label>
         {body}
       </section>
       {!["404", "privacy", "terms", "contact"].includes(path) && <End />}

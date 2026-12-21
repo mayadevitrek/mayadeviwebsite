@@ -182,7 +182,7 @@ export function Banner({
 }) {
   const parent = path.includes("/") ? path.split("/")[0] : "";
   return (
-    <div className="banner">
+    <div className="banner" data-page={path}>
       <Picture priority id={image} />
       <div className="wrap">
         <div className="crumb">

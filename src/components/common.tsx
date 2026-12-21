@@ -3,6 +3,16 @@ import { ArrowUpRight } from "lucide-react";
 import { gallery } from "../data/content";
 export const base = import.meta.env.BASE_URL;
 export const img = (id: string) => base + "images/" + id + ".webp";
+const mobileImages = new Set([
+  "annapurna-wide",
+  "gokyo-wide",
+  "everest",
+  "annapurna",
+  "manaslu",
+  "langtang",
+  "mustang",
+  "gokyo",
+]);
 export function Picture({
   id,
   priority = false,
@@ -12,6 +22,26 @@ export function Picture({
 }) {
   return (
     <picture>
+      {id === "dawn" && (
+        <>
+          <source
+            media="(max-width:760px) and (orientation:portrait)"
+            type="image/avif"
+            srcSet={base + "images/mobile/dawn-portrait.avif"}
+          />
+          <source
+            media="(max-width:760px) and (orientation:portrait)"
+            srcSet={img("dawn-portrait")}
+          />
+        </>
+      )}
+      {mobileImages.has(id) && (
+        <source
+          media="(max-width:760px)"
+          type="image/avif"
+          srcSet={base + "images/mobile/" + id + ".avif"}
+        />
+      )}
       {id === "hero" && (
         <>
           <source

@@ -3,7 +3,7 @@ import { OrbitControls } from "@react-three/drei/core/OrbitControls.js";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as Controls } from "three-stdlib";
-import { point } from "./Route";
+import { station, subdivisions, trace } from "../data/relief";
 import { treks, type Trek } from "../data/treks";
 import outline from "../data/nepal.json";
 
@@ -23,76 +23,116 @@ function noise(x: number, z: number) {
     b * ((1 - a) * hash(u, v + 1) + a * hash(u + 1, v + 1))
   );
 }
-function elevation(x: number, z: number, route: boolean) {
+function elevation(x: number, z: number, t?: Trek) {
   let rough = 0;
-  for (let f = 0.65; f < 30; f *= 2.1)
-    rough += (1 - Math.abs(noise(x * f, z * f) * 2 - 1)) / Math.pow(f, 0.84);
-  const distance = route
-    ? Math.abs(z - 1.36 * Math.sin(((x + 4.92) / 9.84) * 10))
-    : Math.abs(z - 0.41 * x + 1);
-  const amplitude = route
-    ? Math.min(1, distance * 0.47)
-    : Math.exp(-distance * distance * 0.74);
-  return (rough * 0.59 + 0.13) * amplitude + 0.13 * rough - 0.46;
+  const seed = t ? t.center[0] * 17 : 0;
+  for (let f = 0.58; f < 31; f *= 2.05)
+    rough +=
+      (1 - Math.abs(noise((x + seed) * f, z * f) * 2 - 1)) / Math.pow(f, 0.85);
+  if (t) {
+    const spine = station(t, ((x + 4.92) / 9.84) * (t.stages.length - 1));
+    const offset = Math.abs(z - (spine.z - 50) * 0.08);
+    const wall = 1 - Math.exp(-0.7 * offset);
+    return (spine.meters - 3000) / 2430 + wall * (0.08 + rough * 0.55);
+  }
+  const distance = z - 0.41 * x + 1;
+  return (
+    (rough * 0.59 + 0.13) * Math.exp(-distance * distance * 0.74) +
+    0.13 * rough -
+    0.46
+  );
 }
-function land(route: boolean) {
-  const detail = innerWidth < 780 ? 96 : 208;
-  const mesh = new THREE.PlaneGeometry(12, 8, detail, detail);
+function land(t?: Trek) {
+  const detail = innerWidth < 780 ? 128 : 224;
+  const mesh = new THREE.PlaneGeometry(12, 8, detail, Math.round(detail * 0.7));
   mesh.rotateX(-Math.PI / 2);
   const pos = mesh.attributes.position,
     colors = [];
+  const forest = new THREE.Color(t?.id === "mustang" ? "#91684a" : "#164539");
+  const moss = new THREE.Color(t?.id === "mustang" ? "#dda264" : "#659280");
+  const rock = new THREE.Color("#7e8074");
+  const snow = new THREE.Color("#f6f9ff");
+  const clamp = THREE.MathUtils.clamp;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       z = pos.getZ(i),
-      h = elevation(x, z, route);
+      h = elevation(x, z, t);
     pos.setY(i, h);
-    const color = new THREE.Color("#244940")
-      .lerp(new THREE.Color("#807761"), THREE.MathUtils.clamp(h + 0.45, 0, 1))
-      .lerp(
-        new THREE.Color("#edf5ff"),
-        THREE.MathUtils.clamp((h - 0.7) * 3, 0, 1),
-      );
+    const v = h + (noise(x * 5, z * 5) - 0.5) * 0.23;
+    const color = forest
+      .clone()
+      .lerp(moss, clamp(v + 0.84, 0, 1))
+      .lerp(rock, clamp((v - 0.14) * 1.55, 0, 1))
+      .lerp(snow, clamp((v - (t ? 1.03 : 0.68)) * 3.25, 0, 1));
     colors.push(color.r, color.g, color.b);
   }
   mesh.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   mesh.computeVertexNormals();
   return mesh;
 }
-function at(i: number, n: number, route: boolean) {
-  const [u, v] = route
-    ? point(i, n)
-    : [(treks[i].center[0] - 79.6) * 11, (31 - treks[i].center[1]) * 19];
-  return coordinate(u, v, route, 0.22);
+// Extend the mesh boundary down to a level base, like a cut relief model.
+function cutEdges(surface: THREE.PlaneGeometry) {
+  const { widthSegments: w, heightSegments: h } = surface.parameters;
+  const perimeter: number[] = [];
+  for (let x = 0; x < w; x++) perimeter.push(x);
+  for (let z = 0; z < h; z++) perimeter.push(z * (w + 1) + w);
+  for (let x = w; x > 0; x--) perimeter.push(h * (w + 1) + x);
+  for (let z = h; z > 0; z--) perimeter.push(z * (w + 1));
+  const pos = surface.attributes.position;
+  const points: number[] = [];
+  for (let k = 0; k < perimeter.length; k++) {
+    const a = perimeter[k],
+      b = perimeter[(k + 1) % perimeter.length];
+    const top = (i: number) => [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    const base = (i: number) => [pos.getX(i), -1.42, pos.getZ(i)];
+    points.push(
+      ...top(a),
+      ...top(b),
+      ...base(a),
+      ...top(b),
+      ...base(a),
+      ...base(b),
+    );
+  }
+  const edges = new THREE.BufferGeometry();
+  edges.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  edges.computeVertexNormals();
+  return edges;
 }
-function coordinate(u: number, v: number, route: boolean, lift: number) {
+function coordinate(u: number, v: number, t?: Trek) {
   const x = (u - 50) * 0.12,
     z = (v - 50) * 0.08;
-  return new THREE.Vector3(x, elevation(x, z, route) + lift, z);
+  return new THREE.Vector3(x, elevation(x, z, t) + 0.135, z);
 }
 interface Props {
   t?: Trek;
   index: number;
   select: (i: number) => void;
   reset: number;
+  zoom: number;
 }
-function Mountains({ t, index, select, reset }: Props) {
+function Mountains({ t, index, select, reset, zoom }: Props) {
   const controls = useRef<Controls>(null);
   const { camera, invalidate, size } = useThree();
-  const route = !!t,
-    n = t?.stages.length || treks.length;
-  const geometry = useMemo(() => land(route), [route]);
-  const markers = useMemo(
-    () => Array.from({ length: n }, (_, i) => at(i, n, route)),
-    [n, route],
-  );
+  const geometry = useMemo(() => land(t), [t]);
+  const edges = useMemo(() => cutEdges(geometry), [geometry]);
   const path = useMemo(
     () =>
-      route
-        ? Array.from({ length: 221 }, (_, i) => at(i, 221, true))
+      t
+        ? trace(t).map(({ x, z }) => coordinate(x, z, t))
         : outline.geometry.coordinates[0].map(([x, y]) =>
-            coordinate((x - 79.6) * 11, (31 - y) * 19, false, 0.15),
+            coordinate((x - 79.6) * 11, (31 - y) * 19),
           ),
-    [route],
+    [t],
+  );
+  const markers = useMemo(
+    () =>
+      t
+        ? t.stages.map((_, i) => path[i * subdivisions])
+        : treks.map(({ center: [x, y] }) =>
+            coordinate((x - 79.6) * 11, (31 - y) * 19),
+          ),
+    [t, path],
   );
   const aim = useRef<THREE.Vector3 | null>(null),
     eye = useRef(new THREE.Vector3());
@@ -104,10 +144,10 @@ function Mountains({ t, index, select, reset }: Props) {
     prev.current = index;
     aim.current = overview ? new THREE.Vector3() : markers[index].clone();
     eye.current = overview
-      ? new THREE.Vector3(0, 11, 7).multiplyScalar(
-          Math.max(1, (size.height / size.width) * 1.37),
+      ? new THREE.Vector3(0, 11, 8).multiplyScalar(
+          Math.max(1, (size.height / size.width) * 1.46),
         )
-      : aim.current.clone().add(new THREE.Vector3(0, 4.8, 5.5));
+      : aim.current.clone().add(new THREE.Vector3(0, 6.1, 5.6));
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       camera.position.copy(eye.current);
       controls.current?.target.copy(aim.current);
@@ -115,6 +155,21 @@ function Mountains({ t, index, select, reset }: Props) {
     }
     invalidate();
   }, [index, markers, reset, camera, invalidate, size]);
+  const prevZoom = useRef(zoom);
+  useEffect(() => {
+    const offset = zoom - prevZoom.current;
+    const orbit = controls.current;
+    prevZoom.current = zoom;
+    if (!offset || !orbit) return;
+    aim.current = null;
+    const vector = camera.position.clone().sub(orbit.target);
+    vector
+      .multiplyScalar(0.78 ** offset)
+      .clampLength(orbit.minDistance, orbit.maxDistance);
+    camera.position.copy(orbit.target).add(vector);
+    orbit.update();
+    invalidate();
+  }, [camera, zoom, invalidate]);
   useFrame(() => {
     if (aim.current && controls.current) {
       camera.position.lerp(eye.current, 0.105);
@@ -124,15 +179,18 @@ function Mountains({ t, index, select, reset }: Props) {
       else invalidate();
     }
   });
-  const progress = Math.round((index * 220) / (n - 1));
+  const progress = index * subdivisions;
   return (
     <>
-      <ambientLight intensity={1.4} />
+      <hemisphereLight args={["#e3f2ff", "#66819b", 1.85]} />
       <directionalLight
         position={[-6, 6, -2]}
         color="#ffebcc"
-        intensity={2.7}
+        intensity={2.05}
       />
+      <mesh geometry={edges}>
+        <meshStandardMaterial color="#213933" side={THREE.DoubleSide} />
+      </mesh>
       <mesh geometry={geometry}>
         <meshStandardMaterial
           vertexColors
@@ -146,8 +204,8 @@ function Mountains({ t, index, select, reset }: Props) {
         />
         <meshBasicMaterial depthTest={false} color="#fff6db" />
       </mesh>
-      {route && index > 0 && (
-        <mesh renderOrder={1}>
+      {t && index > 0 && (
+        <mesh renderOrder={2}>
           <tubeGeometry
             args={[
               new THREE.CatmullRomCurve3(path.slice(0, progress + 1)),
@@ -162,14 +220,24 @@ function Mountains({ t, index, select, reset }: Props) {
       )}
       {markers.map((p, i) => (
         <group position={p} key={i}>
+          {i === index && (
+            <mesh renderOrder={3}>
+              <sphereGeometry args={[0.205, 18, 14]} />
+              <meshBasicMaterial color="#183128" depthTest={false} />
+            </mesh>
+          )}
           <mesh
+            renderOrder={4}
             onClick={(e) => {
               e.stopPropagation();
               select(i);
             }}
           >
             <sphereGeometry args={[i === index ? 0.155 : 0.105, 12, 10]} />
-            <meshBasicMaterial color={i === index ? "#ff662b" : "#fff"} />
+            <meshBasicMaterial
+              depthTest={false}
+              color={i === index ? "#ff732a" : "#fff"}
+            />
           </mesh>
         </group>
       ))}
@@ -177,7 +245,7 @@ function Mountains({ t, index, select, reset }: Props) {
         ref={controls}
         makeDefault
         minDistance={2}
-        maxDistance={25}
+        maxDistance={32}
         maxPolarAngle={Math.PI * 0.47}
         onStart={() => {
           aim.current = null;
@@ -193,8 +261,8 @@ export default function Terrain(props: Props) {
       frameloop="demand"
       camera={{ position: [0, 11, 7], fov: 43 }}
     >
-      <color attach="background" args={["#b7d5e5"]} />
-      <fog attach="fog" args={["#b7d5e5", 13, 28]} />
+      <color attach="background" args={["#193b3c"]} />
+      <fog attach="fog" args={["#193b3c", 16, 42]} />
       <Mountains {...props} />
     </Canvas>
   );

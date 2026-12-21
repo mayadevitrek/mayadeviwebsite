@@ -1,3 +1,4 @@
+import { TrailStory } from "./TrailStory";
 import {
   Heart,
   ArrowUpRight,
@@ -23,13 +24,21 @@ export function Save({ t }: { t: Trek }) {
     </button>
   );
 }
-export function Card({ t, compare = false }: { t: Trek; compare?: boolean }) {
+export function Card({
+  t,
+  compare = false,
+  priority = false,
+}: {
+  t: Trek;
+  compare?: boolean;
+  priority?: boolean;
+}) {
   const list = useList("compare"),
     picked = list.items.includes(t.id);
   return (
     <article className="trek">
       <a className="cover" href={base + url(t)}>
-        <Picture id={t.id} />
+        <Picture id={t.id} priority={priority} />
       </a>
       <Save t={t} />
       <div className="cardcopy">
@@ -67,7 +76,7 @@ export function Card({ t, compare = false }: { t: Trek; compare?: boolean }) {
               Compare
             </label>
           ) : (
-            t.price !== null && quote(t)
+            <TrailStory trek={t} label="Trail story" />
           )}
         </div>
       </div>

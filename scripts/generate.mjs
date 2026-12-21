@@ -19,7 +19,7 @@ for (const path of paths) {
       "@type": "TravelAgency",
       name: "Maya Devi Trekking",
       url: site,
-      image: site + "images/hero.webp",
+      image: site + "images/dawn.webp",
       areaServed: "Nepal",
     },
   ];

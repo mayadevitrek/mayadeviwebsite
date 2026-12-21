@@ -1,3 +1,4 @@
+import { TrailDay } from "../components/TrailDay";
 import QuickSearch from "../components/QuickSearch";
 import { WhatsApp } from "../components/WhatsApp";
 import { posts } from "../data/content";
@@ -144,21 +145,7 @@ export default function Home() {
           <Finder />
         </div>
       </section>
-      <section className="wrap section split story">
-        <Picture id="monastery" />
-        <div>
-          <Label>More than mountains</Label>
-          <h2>The rhythm of a village.</h2>
-          <p>
-            Prayer wheels turn beneath a monastery roof. In the lodge kitchen, a
-            pot of lentils simmers for dal bhat. Walk with a local guide, learn
-            how to pass a mani wall and ask before lifting your camera.
-          </p>
-          <Action to="blog/" style="green">
-            Read the Journal
-          </Action>
-        </div>
-      </section>
+      <TrailDay />
       <section className="wrap section journal">
         <Label>Trail journal</Label>
         <h2>

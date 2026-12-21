@@ -9,3 +9,4 @@ const app = <App path={paths.includes(path) ? path : "404"} />;
 if (root.firstElementChild) hydrateRoot(root, app);
 else createRoot(root).render(app);
 import "./travel.css";
+import "./expedition.css";

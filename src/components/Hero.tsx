@@ -1,18 +1,40 @@
+import { TrailStory } from "./TrailStory";
+import { byId } from "../data/treks";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowDown,
-  Compass,
   MapPin,
   Pause,
   Play,
 } from "lucide-react";
-import { base, Label, Picture } from "./common";
+import { base, Picture } from "./common";
 const landscapes = [
-  ["hero", "Everest Region", "everest"],
-  ["annapurna-wide", "Annapurna Region", "annapurna"],
-  ["gokyo-wide", "Gokyo Lakes", "gokyo"],
+  [
+    "dawn",
+    "Everest Region",
+    "everest",
+    "Beyond the Ordinary.",
+    "Into the Himalayas.",
+    "Discover Nepal on foot, from the villages of the foothills to the high trails of the Himalayas.",
+  ],
+  [
+    "annapurna-wide",
+    "Annapurna Region",
+    "annapurna",
+    "From the foothills.",
+    "To the sanctuary.",
+    "Climb through rhododendron forests and Gurung villages to the snowy heart of the Annapurna range.",
+  ],
+  [
+    "gokyo-wide",
+    "Gokyo Lakes",
+    "gokyo",
+    "Beyond Namche.",
+    "The lakes of Gokyo.",
+    "Take the quieter fork in the Khumbu. Follow the valley to a chain of turquoise lakes beside the glacier.",
+  ],
 ];
 export default function Hero() {
   const [slide, setSlide] = useState(0),
@@ -56,7 +78,7 @@ export default function Hero() {
       cleanup?.();
     };
   }, [still, slide]);
-  const [id, location, trek] = landscapes[slide];
+  const [id, location, trek, title, line, intro] = landscapes[slide];
   return (
     <section
       ref={el}
@@ -78,29 +100,44 @@ export default function Hero() {
         touch.current = null;
       }}
     >
-      <div key={id} className={slide ? "landscape fade" : "landscape"}>
+      <div
+        key={id}
+        className={slide ? "landscape fade" : "landscape"}
+        data-scene={id}
+      >
         <Picture id={id} priority />
       </div>
       <div className="mist" />
       <div className="heroText">
-        <Label>Maya Devi Trekking</Label>
+        <div className="heroKicker">
+          <span aria-hidden="true" className="flags">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          Maya Devi Trekking
+        </div>
         <h1>
-          Beyond the Ordinary.
+          {title}
           <br />
-          <em>Into the Himalayas.</em>
+          <em>{line}</em>
         </h1>
-        <p>
-          Discover Nepal through extraordinary journeys, authentic local
-          experiences and the mountains we call home.
-        </p>
+        <p>{intro}</p>
         <div className="row">
-          <a className="btn" href={base + "treks/"}>
-            Explore Our Treks <ArrowRight size={20} />
+          <a
+            className="btn"
+            href={base + (slide ? "treks/" + trek + "/" : "treks/")}
+          >
+            {slide === 1
+              ? "See Annapurna"
+              : slide === 2
+                ? "Explore Gokyo"
+                : "Explore Our Treks"}{" "}
+            <ArrowRight size={20} />
           </a>
-          <a className="btn ghost" href={base + "planner/"}>
-            <Compass size={21} />
-            Plan Your Adventure
-          </a>
+          <TrailStory trek={byId(trek)!} hero />
         </div>
       </div>
       <div className="heroBottom">

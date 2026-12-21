@@ -21,6 +21,19 @@ export function page(path: string) {
     article?.image ||
     (
       {
+        "": "dawn",
+        treks: "annapurna-wide",
+        compare: "pass",
+        saved: "gokyo-wide",
+        finder: "caravan",
+        planner: "tea",
+        faq: "tea",
+        contact: "namche",
+        team: "bridge",
+        upcoming: "caravan",
+        past: "gompa",
+        safety: "pass",
+        stories: "dingboche",
         guide: "namche",
         about: "monastery",
         explorer: "gokyo",
@@ -39,7 +52,7 @@ export default function App({ path }: { path: string }) {
     <>
       <Header />
       <main id="main">
-        {path && <Banner {...{ title, path, image }} />}
+        {path && path !== "planner" && <Banner {...{ title, path, image }} />}
         <Suspense fallback={<p className="wrap section">Loading…</p>}>
           {!path ? (
             <Home />

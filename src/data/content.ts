@@ -15,6 +15,15 @@ export const stories: {
 }[] = [];
 export const departures: { date: string; trek: string }[] = [];
 export const gallery: Record<string, string> = {
+  dawn: "First light over the Khumbu as a hiker pauses above the clouds",
+  bridge: "A footbridge strung with prayer flags high above a glacial river",
+  gompa: "Monastery courtyard beneath a wall of snow",
+  dingboche: "Stone walls and blue roofs on the valley floor",
+  caravan: "A train of yaks on a rocky path above the tree line",
+  tea: "A warm cup of tea at a lodge window overlooking the mountains",
+  bloom: "A path through rhododendrons in full bloom",
+  "dal-bhat": "A lodge lunch of rice, lentils, greens and pickles",
+  pass: "A string of trekkers approaching a snow-covered pass",
   hero: "A walker watching the dawn light on a Himalayan summit",
   "annapurna-wide":
     "Prayer flags above a hillside village beneath Machapuchare at sunrise",
@@ -108,11 +117,11 @@ export const guides: Record<string, [string, string][]> = {
   about: [
     [
       "Maya Devi Trekking",
-      "A Nepal-based trekking company, with journeys from the forests of Langtang to the high passes of Manaslu. Explore six ways into the Himalayas and start a conversation about your own route.",
+      "We’re Maya Devi Trekking, a trekking company in Nepal. The six journeys here range from the forests of Langtang to the high passes of Manaslu. Each one starts with a question about how you want to spend your time.",
     ],
     [
       "A trip shaped around you",
-      "Tell us how you like to walk, where you want to linger and who is coming. Ask about local guides, rest days and lodging before agreeing on the final itinerary.",
+      "Would you trade an extra viewpoint for a morning in a village? Does someone in your group need a slower pace? Tell us what matters to you so we can talk through the route, rest days and places to stay.",
     ],
   ],
   privacy: [
@@ -155,7 +164,7 @@ export const posts: Record<
   },
   "tea-house": {
     title: "An evening in a teahouse",
-    image: "langtang",
+    image: "tea",
     paragraphs: [
       "The dining room is often the warmest space in a Himalayan lodge. Leave wet boots where your host suggests, find a seat and put in a dinner order early. A small kitchen may be feeding several groups at once.",
       "Dal bhat brings rice and lentil soup with vegetables, often with a sharp spoonful of achar. Ask what grew nearby. The answer changes with the height of the village and the time of year.",

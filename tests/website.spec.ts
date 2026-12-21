@@ -92,6 +92,8 @@ test("3D playback and controls", async ({ page }) => {
     timeout: 8000,
   });
   await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByLabel("Zoom in", { exact: true }).click();
+  await page.getByLabel("Zoom out", { exact: true }).click();
   await page.getByLabel("Reset view").click();
   await page.getByText("2D map").click();
   await expect(page.locator(".diagram")).toBeVisible();
@@ -121,7 +123,7 @@ test("finder, seasonal guide and planner export", async ({ page, context }) => {
   await page.getByRole("button", { name: "Aug" }).click();
   await expect(page.locator(".info .textlink")).toHaveText("Upper Mustang");
   await page.goto("finder/");
-  await page.getByLabel("Preferred scenery").selectOption("Lakes");
+  await page.getByRole("button", { name: "Lakes", exact: true }).click();
   await page.getByText("Find My Trek").click();
   await expect(page.locator(".trek h3").first()).toHaveText("Gokyo Lakes");
   await page.goto("planner/?trek=gokyo");
@@ -193,7 +195,7 @@ test("search panel, shareable filters, seasonal inquiries, gallery and print", a
   await page.locator(".gallery button").first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("dialog")).toContainText("2 / 3");
+  await expect(page.getByRole("dialog")).toContainText("2 / 6");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await page.emulateMedia({ media: "print" });
@@ -221,9 +223,9 @@ test("trek finder opens a WhatsApp draft with every preference, even with no mat
     ["Travel month", "Aug"],
     ["Difficulty", "Moderate"],
     ["Experience", "First trek"],
-    ["Preferred scenery", "Villages"],
   ])
     await page.getByLabel(label).selectOption(value);
+  await page.getByRole("button", { name: "Villages", exact: true }).click();
   await page.getByRole("button", { name: "Ask on WhatsApp" }).click();
   checkDraft(await page.title(), [
     "Days available: 9",
@@ -288,4 +290,175 @@ test("planner WhatsApp draft includes every step and preserves special character
     "test+trip@example.org",
     summary,
   ]);
+});
+
+test("illustrated walks respect motion preferences and follow the selected landscape", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await page.getByLabel("Next landscape").click();
+  await page.getByRole("button", { name: "Walk the trail" }).click();
+  const walk = page.getByRole("dialog");
+  await expect(walk).toHaveAccessibleName(/Annapurna Base Camp/);
+  await expect(walk.getByLabel("Play story")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(walk).toContainText("Steps through the forest");
+  await walk.getByLabel("Sound").click();
+  await expect(walk.getByLabel("Sound")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await walk.getByLabel("Pause story").click();
+  await walk.getByLabel("Day 8").click();
+  await expect(walk.getByText("Plan this trek")).toHaveAttribute(
+    "href",
+    /planner\/\?trek=annapurna/,
+  );
+  await walk.getByLabel("Restart journey").click();
+  await expect(walk).toContainText("The foothills");
+  await page.keyboard.press("Escape");
+  await expect(walk).not.toBeVisible();
+  await expect(page.locator(".location")).toContainText("Annapurna");
+  await page.getByRole("button", { name: /12:00/ }).click();
+  await expect(page.locator(".moment h3")).toHaveText("Time for dal bhat");
+});
+test("a shared comparison keeps the visitor’s own choices separate", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-write", "clipboard-read"]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("compare/");
+  await page.getByLabel("Langtang Valley").check();
+  await page.goto("compare/?trips=everest,gokyo,mustang");
+  await expect(page.locator(".sharedMonths")).toContainText("Apr · May · Oct");
+  await expect(page.locator(".silhouette")).toHaveCount(3);
+  await expect(page.getByLabel("Langtang Valley")).toBeDisabled();
+  await page.getByLabel("Upper Mustang").uncheck();
+  await page.getByText("Copy comparison link").click();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(url).search).toBe("?trips=everest,gokyo");
+  checkDraft(
+    (await page.getByText("Ask about these treks").getAttribute("href"))!,
+    ["Everest Base Camp, Gokyo Lakes"],
+  );
+  await page.goto(url);
+  await expect(page.locator(".silhouette")).toHaveCount(2);
+  await page.getByText("Back to my shortlist").click();
+  await expect(page.getByLabel("Langtang Valley")).toBeChecked();
+  await expect(page.locator(".silhouette")).toHaveCount(1);
+});
+test("route selection links to the matching story and WhatsApp day inquiry", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("expedition/?trek=manaslu");
+  await expect(page.locator(".days button")).toHaveCount(14);
+  await page.locator(".profile button").nth(10).click();
+  await expect(page.locator(".dayOverview h3")).toContainText("Larkya La");
+  await expect(page.locator(".dot").nth(10)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator(".profileLabel")).toContainText("Day 11");
+  checkDraft(
+    (await page
+      .getByText("Ask about this day on WhatsApp")
+      .getAttribute("href"))!,
+    ["Manaslu Circuit", "day 11", "Larkya La"],
+  );
+  await page.getByText("Watch from day 11").click();
+  await expect(page.getByRole("dialog")).toContainText("Across Larkya La");
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Select a journey").selectOption("gokyo");
+  await expect(page.locator(".days button")).toHaveCount(13);
+  await expect(page.locator(".route h3")).toContainText("Day 1 · Phakding");
+});
+test("saved planner answers survive edits to earlier steps", async ({
+  page,
+}) => {
+  await page.goto("planner/?trek=everest&month=Mar");
+  const next = page.getByText("Continue", { exact: true });
+  await next.click();
+  await expect(page.locator("input")).toHaveValue("Mar");
+  await page.getByRole("button", { name: "Apr", exact: true }).click();
+  await next.click();
+  await page.getByLabel("Add traveler").click();
+  await next.click();
+  await page.getByLabel(/Edit Dates/).click();
+  await expect(page.locator("input")).toHaveValue("Apr");
+  await next.click();
+  await expect(page.locator("input")).toHaveValue("2");
+});
+test("contact lets a visitor ask about a particular trek and topic", async ({
+  page,
+}) => {
+  await page.goto("contact/");
+  await page.getByRole("button", { name: "Permits" }).click();
+  await page
+    .getByRole("combobox", { name: "Trek" })
+    .selectOption("Upper Mustang");
+  await page
+    .getByLabel("Your question")
+    .fill("Is the permit included? 3 adults & 1 child.");
+  checkDraft(
+    (await page.getByText("Open WhatsApp draft").getAttribute("href"))!,
+    [
+      "current permit requirements",
+      "Upper Mustang",
+      "Is the permit included? 3 adults & 1 child.",
+    ],
+  );
+});
+
+test("mobile side-by-side comparisons stay aligned with their labels", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("compare/?trips=everest,annapurna,langtang");
+  await expect(page.locator("thead th")).toHaveCount(4);
+  const boxes = await page
+    .locator("tbody tr")
+    .first()
+    .locator("td")
+    .evaluateAll((elements) =>
+      elements.map((el) => el.getBoundingClientRect()),
+    );
+  expect(boxes[0].top).toBe(boxes[2].top);
+  expect(boxes[0].left).toBeLessThan(boxes[1].left);
+  expect(boxes[2].right).toBeLessThan(390);
+});
+
+test("expanded trek filters retain each answer and preserve shareable URLs", async ({
+  page,
+}) => {
+  await page.goto("treks/");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByLabel("Days available").fill("10");
+  await page.getByLabel("Difficulty").selectOption("Moderate");
+  await page.getByLabel("Travel month").selectOption("Apr");
+  await page.getByLabel("Altitude limit").fill("4400");
+  await page.getByLabel("Budget per person").fill("2500");
+  await page
+    .getByRole("combobox", { name: "Trek type" })
+    .selectOption({ index: 1 });
+  await page.reload();
+  await expect(page.locator(".filterTag")).toHaveCount(6);
+  checkDraft(
+    (await page
+      .getByText("Send preferences on WhatsApp")
+      .getAttribute("href"))!,
+    [
+      "Days available: 10",
+      "Difficulty: Moderate",
+      "Travel month: Apr",
+      "Altitude limit (m): 4400",
+      "Budget per person (USD): 2500",
+      "Trek type: Base camp",
+    ],
+  );
+  await page.locator(".filterTag").last().click();
+  await expect(page.locator(".trek h3")).toHaveText("Langtang Valley");
 });

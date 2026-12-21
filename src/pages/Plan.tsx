@@ -1,9 +1,26 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Copy, Download, MessageCircle } from "lucide-react";
-import { byId, treks, months } from "../data/treks";
+import {
+  ArrowRight,
+  Copy,
+  Download,
+  MessageCircle,
+  MapPin,
+  Minus,
+  Plus,
+  Check,
+} from "lucide-react";
+import {
+  byId,
+  treks,
+  months,
+  height,
+  altitude,
+  season,
+  conditions,
+} from "../data/treks";
 import { greeting, whatsAppUrl, contactNumber } from "../data/inquiry";
-import { base, Label, useQuery } from "../components/common";
+import { base, Label, Picture, useQuery } from "../components/common";
 const steps = [
   "Where would you like to go?",
   "When could you travel?",
@@ -37,6 +54,35 @@ export default function Plan() {
       set((current) => ({ ...current, dates: month }));
   }, []);
   const trip = draft.trek || byId(id)?.name || "Please recommend a trek";
+  const current = treks.find((t) => t.name === trip);
+  const month = months.indexOf(draft.dates);
+  const titles = [
+    "Trek",
+    "Dates",
+    "Group",
+    "Experience",
+    "Style",
+    "Budget",
+    "Review",
+  ];
+  const values = [
+    trip,
+    draft.dates || "Flexible",
+    draft.group + " travelers",
+    draft.experience,
+    draft.stay + " · " + draft.style,
+    draft.budget || "Open",
+  ];
+  function navigate(i: number) {
+    go(i);
+    say("");
+    requestAnimationFrame(() => {
+      const form = document.querySelector(".plan");
+      if (form && form.getBoundingClientRect().top < 90)
+        form.scrollIntoView({ block: "start", behavior: "instant" });
+      form?.querySelector("h2")?.focus({ preventScroll: true });
+    });
+  }
   const summary = [
     greeting,
     "Please help me plan my trip.",
@@ -82,28 +128,93 @@ export default function Plan() {
         "Please recommend a trek",
         ...treks.map((t) => t.name),
       ])}
+      {current ? (
+        <p className="planHint">{current.intro}</p>
+      ) : (
+        <p className="planHint">
+          Unsure where to start? Leave this open and tell us how you like to
+          travel. We’ll help you choose a route.
+        </p>
+      )}
       <a className="textlink" href={base + "finder/"}>
-        Find a match first
+        Find a match first <ArrowRight size={17} />
       </a>
     </>,
-    <label>
-      Approximate dates or month (optional)
-      <input
-        maxLength={120}
-        {...field("dates")}
-        placeholder="October, flexible by a week"
-      />
-    </label>,
-    <label>
-      Number of travelers
-      <input type="number" min="1" required {...field("group")} />
-    </label>,
-    options("experience", "Experience", [
-      "First trek",
-      "Day hikes",
-      "Multi-day treks",
-      "High-altitude experience",
-    ]),
+    <>
+      <label>
+        Approximate dates or month (optional)
+        <input
+          maxLength={120}
+          {...field("dates")}
+          placeholder="October, flexible by a week"
+        />
+      </label>
+      <div className="planMonths" role="group" aria-label="Month shortcuts">
+        {months.map((m, i) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={month === i}
+            className={current?.months.includes(i + 1) ? "inSeason" : ""}
+            onClick={() => set({ ...draft, dates: month === i ? "" : m })}
+          >
+            {m}
+          </button>
+        ))}
+      </div>
+      <p className="planHint">
+        {month >= 0 ? conditions[month] + " " : ""}
+        {current ? "Dots mark the typical season for this trek. " : ""}Leave the
+        dates blank if you’re flexible.
+      </p>
+    </>,
+    <>
+      <label htmlFor="travelers">Number of travelers</label>
+      <div className="groupSize">
+        <button
+          type="button"
+          aria-label="Remove traveler"
+          disabled={Number(draft.group) <= 1}
+          onClick={() =>
+            set({ ...draft, group: String(Number(draft.group) - 1) })
+          }
+        >
+          <Minus />
+        </button>
+        <input
+          id="travelers"
+          type="number"
+          min="1"
+          required
+          {...field("group")}
+        />
+        <button
+          type="button"
+          aria-label="Add traveler"
+          onClick={() =>
+            set({ ...draft, group: String(Number(draft.group) + 1) })
+          }
+        >
+          <Plus />
+        </button>
+      </div>
+      <p className="planHint">
+        Count yourself and everyone walking with you. You can tell us about
+        different walking speeds or family needs later.
+      </p>
+    </>,
+    <>
+      {options("experience", "Experience", [
+        "First trek",
+        "Day hikes",
+        "Multi-day treks",
+        "High-altitude experience",
+      ])}
+      <p className="planHint">
+        If your group has mixed experience, choose the level of the least
+        experienced walker. Add details on step six.
+      </p>
+    </>,
     <>
       {options("stay", "Accommodation", [
         "Teahouse",
@@ -164,9 +275,7 @@ export default function Plan() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (step < 6) {
-      go(step + 1);
-      if (window.innerWidth < 760)
-        document.querySelector(".plan")?.scrollIntoView({ block: "start" });
+      navigate(step + 1);
       return;
     }
     const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
@@ -196,16 +305,55 @@ export default function Plan() {
     }
   }
   return (
-    <section className="wrap section max-w-3xl">
-      <Label>Step {step + 1} of 7</Label>
-      <progress aria-label="Planner progress" value={step + 1} max={7} />
+    <section className="tripPlanner">
+      <div className="planCover">
+        <Picture
+          key={current?.id}
+          id={current?.id || "annapurna-wide"}
+          priority
+        />
+        <div className="planIntro">
+          <h1>Plan Your Trek</h1>
+          <div className="planPlace">
+            <MapPin size={17} />
+            {current?.name || "The Himalayas, Nepal"}
+          </div>
+          {current && (
+            <div className="planStats">
+              {current.stages.length} days · {altitude(height(current))} high
+              point · {current.level}
+              <br />
+              Typical season &nbsp; {season(current)}
+            </div>
+          )}
+        </div>
+      </div>
       <form id="plan-form" className="plan" onSubmit={submit}>
+        <Label>
+          Step {step + 1} of 7 · {titles[step]}
+        </Label>
+        <div className="planSteps" role="group" aria-label="Planner progress">
+          {titles.map((name, i) => (
+            <button
+              type="button"
+              key={name}
+              aria-current={step === i ? "step" : undefined}
+              title={values[i] || name}
+              aria-label={i < step ? "Edit " + name + " — " + values[i] : name}
+              disabled={i >= step}
+              onClick={() => navigate(i)}
+            >
+              <i />
+              {name}
+            </button>
+          ))}
+        </div>
         <motion.div
           key={step}
           initial={reduce ? false : { x: 10 }}
           animate={{ x: 0 }}
         >
-          <h2>{steps[step]}</h2>
+          <h2 tabIndex={-1}>{steps[step]}</h2>
           {panels[step]}
         </motion.div>
         <div className="row">
@@ -213,10 +361,7 @@ export default function Plan() {
             <button
               type="button"
               className="underline mr-auto"
-              onClick={() => {
-                go(step - 1);
-                say("");
-              }}
+              onClick={() => navigate(step - 1)}
             >
               Back
             </button>
@@ -243,6 +388,12 @@ export default function Plan() {
           )}
         </div>
         <p role="status">{notice}</p>
+        {step < 6 && (
+          <div className="planPrivacy">
+            <Check size={16} />
+            You’ll review your message before opening WhatsApp.
+          </div>
+        )}
       </form>
     </section>
   );

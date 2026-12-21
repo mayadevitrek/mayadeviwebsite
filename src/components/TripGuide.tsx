@@ -1,3 +1,4 @@
+import { TrailStory } from "./TrailStory";
 import { useState } from "react";
 import {
   CalendarDays,
@@ -80,9 +81,12 @@ export function TripGuide({
             route, acclimatization days and travel arrangements with a guide
             before booking.
           </p>
-          <a className="textlink" href={base + "expedition/?trek=" + t.id}>
-            Virtual Expedition <Send size={15} />
-          </a>
+          <div className="row">
+            <TrailStory trek={t} />
+            <a className="textlink" href={base + "expedition/?trek=" + t.id}>
+              Virtual Expedition <Send size={15} />
+            </a>
+          </div>
         </div>
         <aside className="monthBox">
           <h3>

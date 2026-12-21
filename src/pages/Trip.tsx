@@ -1,3 +1,4 @@
+import { chapters } from "../data/chapters";
 import { TripGuide, Itinerary } from "../components/TripGuide";
 import { WhatsApp } from "../components/WhatsApp";
 import { trekMessage } from "../data/inquiry";
@@ -64,13 +65,7 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
         </section>
         <section id="gallery">
           <Label>Life on the trail</Label>
-          <Gallery
-            images={[
-              t.id,
-              t.region === "Everest" ? "namche" : "monastery",
-              t.region === "Everest" ? "hero" : "namche",
-            ]}
-          />
+          <Gallery images={chapters[t.id].map((c) => c[1])} />
         </section>
         <section id="essentials" className="section split">
           <div>

@@ -1,8 +1,8 @@
 import { X, ArrowRight, ArrowLeft, Expand } from "lucide-react";
 import { WhatsApp } from "./WhatsApp";
 import { greeting, contactNumber } from "../data/inquiry";
-import { useState, useRef } from "react";
-import { Action, Picture, base, useList } from "./common";
+import { useState, useRef, useEffect } from "react";
+import { Picture, base, useList } from "./common";
 import {
   treks,
   url,
@@ -240,19 +240,95 @@ export function Gallery({
     </div>
   );
 }
-export function Contact() {
+const topics = [
+  ["Route advice", "I’d like some help choosing a route."],
+  ["Dates & prices", "Could you share available dates and an itemized price?"],
+  [
+    "Guide & support",
+    "Can you tell me about the guide, languages spoken, training and porter arrangements?",
+  ],
+  ["Permits", "Could you help me check the current permit requirements?"],
+];
+export function Contact({ team = false }: { team?: boolean }) {
+  const [clock, show] = useState("");
+  const [topic, choose] = useState(team ? 2 : 0);
+  const [message, update] = useState("");
+  const [trip, pick] = useState("");
+  useEffect(() => {
+    const localTime = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kathmandu",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const tick = () => show(localTime.format(new Date()));
+    tick();
+    const timer = setInterval(tick, 15000);
+    return () => clearInterval(timer);
+  }, []);
+  const body = [
+    greeting,
+    topics[topic][1],
+    "Trek: " + (trip || "Still deciding"),
+    message,
+  ]
+    .filter(Boolean)
+    .join("\n");
   return (
-    <div>
-      <h3>Talk to a local guide</h3>
-      <p>
-        Message Maya Devi Trekking on WhatsApp at {contactNumber}. Ask about
-        dates, permits and prices, or use the planner to send a detailed
-        request.
-      </p>
-      <div className="row">
-        <WhatsApp />
-        <Action to="planner/">Plan Your Trek</Action>
+    <section className="reach">
+      <div>
+        <h2>{team ? "Get to know your guide" : "Talk to us in Nepal"}</h2>
+        <p>
+          {team
+            ? "Ask who would lead your trek and how the team handles changes on the trail."
+            : "Tell us where you’re thinking of going, or start with a question about trekking in Nepal."}
+        </p>
+        <p className="localTime">Kathmandu · {clock || "Nepal time"}</p>
+        <p className="phone">WhatsApp &nbsp; {contactNumber}</p>
+        <a className="textlink" href={base + "planner/"}>
+          Build a detailed inquiry <ArrowRight size={17} />
+        </a>
       </div>
-    </div>
+      <div className="questions">
+        <fieldset>
+          <legend>What can we help with?</legend>
+          <div className="row">
+            {topics.map(([title], i) => (
+              <button
+                key={title}
+                className="option"
+                aria-pressed={topic === i}
+                onClick={() => choose(i)}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <label>
+          Trek
+          <select value={trip} onChange={(e) => pick(e.target.value)}>
+            <option value="">Still deciding</option>
+            {treks.map((t) => (
+              <option key={t.id}>{t.name}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Your question (optional)
+          <textarea
+            rows={3}
+            maxLength={850}
+            value={message}
+            onChange={(e) => update(e.target.value)}
+            placeholder="Include any dates or details that would help us answer."
+          />
+        </label>
+        <WhatsApp label="Open WhatsApp draft" message={body} />
+        <small>
+          Review the message and tap Send in WhatsApp. Please leave out
+          sensitive information.
+        </small>
+      </div>
+    </section>
   );
 }
