@@ -527,3 +527,70 @@ test("clouds move independently and respect pause, visibility and reduced motion
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect.poll(status).toEqual(Array(4).fill("running"));
 });
+
+test("all languages preserve the contact form and the WhatsApp draft", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("contact/");
+  const select = page.locator(".questions select");
+  const inquiry = page.locator(".questions textarea");
+  const message = "你好, 上山日期? 2 adultes & 1 enfant.";
+  await select.selectOption("Upper Mustang");
+  await inquiry.fill(message);
+  const heading = page.locator("h1");
+  const original = await heading.innerText();
+  for (const code of ["fr", "zh", "th", "es", "ja", "ko", "de"]) {
+    await page.locator(".languageToggle").click();
+    await page.locator("#languages [lang=" + code + "]").click();
+    await expect(page.locator("html")).toHaveAttribute("lang", code);
+    await expect(heading).not.toHaveText(original);
+    await expect(select).toHaveValue("Upper Mustang");
+    await expect(inquiry).toHaveValue(message);
+    checkDraft((await page.locator(".questions a").getAttribute("href"))!, [
+      "Upper Mustang",
+      message,
+    ]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+  }
+  await page.goto("treks/everest/");
+  await expect(page.locator("h1")).toContainText("Everest-Basislager");
+  await page.locator(".languageToggle").click();
+  await page.locator("#languages [lang=en]").click();
+  await expect(page.locator("h1")).toHaveText("Everest Base Camp Trek");
+});
+
+test("the relief map follows the trek, supports zoom and expands without WebGL", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto("explorer/");
+  await page.locator(".ranges").getByText("Gokyo Lakes").click();
+  const scene = page.locator(".scene");
+  await expect(scene.locator(".reliefTexture")).toHaveAttribute(
+    "src",
+    /everest.webp/,
+  );
+  await page.locator(".exploreStory").getByLabel("Next day").click();
+  await expect(scene.locator(".mapCaption")).toContainText("Namche Bazaar");
+  await scene.getByLabel("Full screen").click();
+  await expect(scene).toHaveClass(/expanded/);
+  await page.keyboard.press("Escape");
+  await expect(scene).not.toHaveClass(/expanded/);
+  await page.locator(".ranges").getByText("Upper Mustang").click();
+  await expect(scene.locator(".reliefTexture")).toHaveAttribute(
+    "src",
+    /mustang.webp/,
+  );
+  const width = () =>
+    scene.locator(".reliefTexture").evaluate((el) => el.clientWidth);
+  const before = await width();
+  await scene.getByLabel("Zoom in").click();
+  expect(await width()).toBeGreaterThan(before);
+});

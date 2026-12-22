@@ -146,14 +146,17 @@ export default function Info({ path }: { path: string }) {
         ) : (
           <>
             <p>
-              Verified guest accounts are still to come. In the meantime,
-              explore our illustrated guides to three sample treks.
+              Explore six illustrated journeys through Nepal. These sample
+              itineraries use AI-generated landscapes.
             </p>
             <div className="cards">
-              {[treks[0], treks[1], treks[4]].map((t) => (
+              {treks.map((t) => (
                 <article key={t.id}>
-                  <Picture id={t.id} />
+                  <Picture story id={t.id} />
                   <h2 className="storyTitle">{t.name}</h2>
+                  <p className="storyMeta">
+                    {t.stages.length} days · {t.region}
+                  </p>
                   <TrailStory trek={t} />
                 </article>
               ))}

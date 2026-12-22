@@ -401,9 +401,9 @@ footer .btn.chat:hover {
   margin-bottom: 0;
 }
 .overview h2 {
-  font-size: clamp(34px, 3.2vw, 57px);
+  font-size: clamp(24px, 2.35vw, 40px);
   margin-top: 24px;
-  line-height: 1.11;
+  line-height: 1.24;
   text-wrap: pretty;
 }
 .overview .facts {

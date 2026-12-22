@@ -1,3 +1,4 @@
+import { translate } from "../i18n";
 import { WhatsApp } from "../components/WhatsApp";
 import Compare from "../components/Compare";
 import { preferenceMessage, whatsAppUrl } from "../data/inquiry";
@@ -189,7 +190,7 @@ export function Finder() {
                 {picks.map(({ t, reasons }) => (
                   <div key={t.id}>
                     <p>
-                      {reasons.join(" · ") ||
+                      {reasons.map(translate).join(" · ") ||
                         "Open match with your preferences"}
                     </p>
                     <Card t={t} />
@@ -235,7 +236,7 @@ function Catalog({ saved }: { saved: boolean }) {
       location.pathname + (query ? "?" + query : ""),
     );
   };
-  const results = match(a, q).filter(
+  const results = match(a, q, translate).filter(
     (t) => !saved || savedIds.items.includes(t.id),
   );
   if (sort === "Shortest first")

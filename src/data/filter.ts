@@ -14,10 +14,15 @@ export type Answers = typeof blank;
 export function priceFits(t: Trek, budget: string) {
   return !budget || t.price === null || t.price <= Number(budget);
 }
-export function match(a: Answers, query = "") {
+export function match(
+  a: Answers,
+  query = "",
+  localize?: (s: string) => string,
+) {
   return treks.filter(
     (t) =>
       [t.name, t.region, t.type, t.scenery, t.peak, "Trek"]
+        .flatMap((value) => (localize ? [value, localize(value)] : [value]))
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&

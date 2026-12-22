@@ -1,3 +1,5 @@
+import { base } from "./common";
+import bounds from "../data/bounds.json";
 import { Map, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import worker from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
@@ -15,6 +17,7 @@ export function makeMap(
     error();
     return () => {};
   }
+  const [west, south, east, north] = bounds.nepal;
   const map = new Map({
     container: el,
     attributionControl: false,
@@ -27,6 +30,16 @@ export function makeMap(
     style: {
       version: 8,
       sources: {
+        relief: {
+          type: "image",
+          url: base + "terrain/nepal.webp",
+          coordinates: [
+            [west, north],
+            [east, north],
+            [east, south],
+            [west, south],
+          ],
+        },
         country: {
           type: "geojson",
           data: {
@@ -43,13 +56,14 @@ export function makeMap(
         {
           id: "back",
           type: "background",
-          paint: { "background-color": "#bbd3da" },
+          paint: { "background-color": "#22423f" },
         },
+        { id: "relief", type: "raster", source: "relief" },
         {
           id: "nepal",
-          type: "fill",
+          type: "line",
           source: "country",
-          paint: { "fill-color": "#335347" },
+          paint: { "line-color": "#fff6de", "line-width": 1.6 },
         },
       ],
     },

@@ -215,7 +215,7 @@ export function Gallery({
           >
             <X />
           </button>
-          <Picture id={images[index]} />
+          <Picture story id={images[index]} />
           <div className="row justify-between">
             <button
               className="circle"

@@ -1,7 +1,17 @@
+import bounds from "../data/bounds.json";
 import outline from "../data/nepal.json";
 import { useState, useEffect, useRef } from "react";
-import { Action } from "./common";
+import { Action, base } from "./common";
 import { url, altitude, type Trek, treks } from "../data/treks";
+// Match the Web Mercator projection of the national relief raster.
+const [west, south, east, north] = bounds.nepal;
+const mercator = (latitude: number) =>
+  Math.asinh(Math.tan((latitude * Math.PI) / 180));
+const x = (longitude: number) => (100 * (longitude - west)) / (east - west);
+const y = (latitude: number) =>
+  (58 * (mercator(north) - mercator(latitude))) /
+  (mercator(north) - mercator(south));
+
 export function Atlas({ list }: { list: Trek[] }) {
   const [id, pick] = useState(list[0].id);
   const current = list.find((t) => t.id === id) || list[0];
@@ -26,18 +36,28 @@ export function Atlas({ list }: { list: Trek[] }) {
     <div className="split">
       {fallback ? (
         <div className="atlas fallback">
-          <svg viewBox="0 0 100 65">
+          <svg viewBox="0 0 100 58">
+            <image
+              href={base + "terrain/nepal.webp"}
+              width="100"
+              height="58"
+              preserveAspectRatio="none"
+            />
             <polygon
-              fill="#456558"
+              fill="#183e3422"
+              stroke="#fffbe1"
+              strokeWidth=".24"
               points={outline.geometry.coordinates[0]
-                .map(([x, y]) => [(x - 79.6) * 11, (31 - y) * 13])
+                .map(([lon, lat]) => [x(lon), y(lat)])
                 .join(" ")}
             />
             {list.map((t) => (
               <circle
+                stroke="#112f27"
+                strokeWidth=".24"
                 key={t.id}
-                cx={(t.center[0] - 79.6) * 11}
-                cy={(31 - t.center[1]) * 13}
+                cx={x(t.center[0])}
+                cy={y(t.center[1])}
                 r={current === t ? 1.7 : 1}
                 fill={current === t ? "#ff8040" : "white"}
               />
@@ -67,8 +87,11 @@ export function Atlas({ list }: { list: Trek[] }) {
         <p>{current.intro}</p>
         <Action to={url(current)}>Explore Trek</Action>
         <p className="note">
-          Approximate regional markers. Natural Earth outline. For trip planning
-          only.
+          NASA SRTM ·{" "}
+          <span>
+            Approximate regional markers. Natural Earth outline. For trip
+            planning only.
+          </span>
         </p>
       </div>
     </div>

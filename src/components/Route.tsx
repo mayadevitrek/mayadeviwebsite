@@ -3,13 +3,16 @@ import {
   lazy,
   Suspense,
   useEffect,
-  useId,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import {
   Pause,
+  Map as MapIcon,
+  Mountain,
+  Maximize,
+  Minimize,
   Plus,
   Minus,
   Play,
@@ -18,8 +21,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { treks, altitude, height, url, type Trek } from "../data/treks";
-import { station, trace, subdivisions, profilePoints } from "../data/relief";
-import outline from "../data/nepal.json";
+import { places, profilePoints } from "../data/relief";
+import { Diagram } from "./ReliefMap";
 import { chapters } from "../data/chapters";
 import { TrailStory } from "./TrailStory";
 import { greeting, whatsAppUrl } from "../data/inquiry";
@@ -34,128 +37,27 @@ class Fallback extends Component<{ children: ReactNode; alt: ReactNode }> {
     return this.state.error ? this.props.alt : this.props.children;
   }
 }
-const xy = ([lon, lat]: number[]) => [(lon - 79.6) * 11, (31 - lat) * 19];
-function Diagram({
-  t,
-  index,
-  select,
-}: {
-  t?: Trek;
-  index: number;
-  select: (i: number) => void;
-}) {
-  const labels = t ? t.stages.map((d) => d[0]) : treks.map((t) => t.region);
-  const dots = labels.map((_, i) => {
-    if (t) {
-      const { x, z } = station(t, i);
-      return [x, z];
-    }
-    const [x, y] = xy(treks[i].center);
-    const [dx, dy] = [
-      [4, 4],
-      [-2, 4],
-      [3, -4],
-      [0, 7],
-      [-3, -3],
-      [-4, -4],
-    ][i];
-    return [x + dx, y + dy];
-  });
-  const contourId = useId();
-  const line = t
-    ? trace(t).map(({ x, z }) => [+x.toFixed(2), +z.toFixed(2)])
-    : [];
-  const contour = line
-    .filter((_, i) => i % 4 === 0)
-    .map(([x, y]) => [
-      x,
-      +((y - 46) * 0.75 + 46 + Math.sin(0.29 * x) * 2.2).toFixed(2),
-    ]);
-  return (
-    <div className={t ? "diagram journeyLine" : "diagram"}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-        {t ? (
-          <>
-            <g fill="none" stroke="#cee6cc" strokeWidth=".18">
-              <defs>
-                <polyline
-                  id={contourId}
-                  points={[
-                    [-1, contour[0][1] + 5],
-                    ...contour,
-                    [101, contour.at(-1)![1] - 7],
-                  ].join(" ")}
-                />
-              </defs>
-              {Array.from({ length: 34 }, (_, i) => (
-                <use
-                  key={i}
-                  href={"#" + contourId}
-                  opacity={i % 5 === 0 ? 0.36 : 0.13}
-                  x={Math.sin(i * 0.33) * 0.93}
-                  y={(i - 17) * 3.6}
-                />
-              ))}
-            </g>
-            <polyline
-              points={line.join(" ")}
-              fill="none"
-              stroke="#f6e7be"
-              strokeWidth="2"
-              strokeDasharray="4 4"
-              vectorEffect="non-scaling-stroke"
-            />
-            <polyline
-              points={line.slice(0, index * subdivisions + 1).join(" ")}
-              fill="none"
-              stroke="#ff9553"
-              strokeWidth="3"
-              vectorEffect="non-scaling-stroke"
-            />
-          </>
-        ) : (
-          <polygon
-            points={outline.geometry.coordinates[0].map(xy).join(" ")}
-            fill="#56786b"
-            stroke="#b7d5e5"
-            strokeWidth=".35"
-          />
-        )}
-      </svg>
-      {dots.map(([x, y], i) => (
-        <button
-          className={i < index && t ? "dot passed" : "dot"}
-          key={i}
-          aria-label={labels[i] + " " + (i + 1)}
-          aria-pressed={i === index}
-          style={{ left: x + "%", top: y + "%" }}
-          onClick={() => select(i)}
-        >
-          {i + 1}
-        </button>
-      ))}
-      {!t && <small>Nepal · Natural Earth</small>}
-    </div>
-  );
-}
 export function Scene({
   t,
   index,
   select,
 }: {
-  t?: Trek;
+  t: Trek;
   index: number;
   select: (i: number) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
-  const [ready, set] = useState(false),
-    [enabled, enable] = useState(false),
-    [reset, setReset] = useState(0),
-    [zoom, zoomTo] = useState(0),
-    [visible, show] = useState(false);
+  const [ready, set] = useState(false);
+  const [enabled, enable] = useState(false);
+  const [reset, setReset] = useState(0);
+  const [zoom, zoomTo] = useState(0);
+  const [visible, show] = useState(false);
+  const [scale, exaggerate] = useState(1.6);
+  const [expanded, expand] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) =>
-      show(entry.isIntersecting),
+    const observer = new IntersectionObserver(
+      ([entry]) => show(entry.isIntersecting),
+      { rootMargin: "140px" },
     );
     observer.observe(el.current!);
     return () => observer.disconnect();
@@ -173,86 +75,204 @@ export function Scene({
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     }
   }, [visible, ready]);
-  const diagram = <Diagram {...{ t, index, select }} />;
+  useEffect(() => {
+    if (!expanded) return;
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") expand(false);
+    }
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [expanded]);
+  function home() {
+    setReset((r) => r + 1);
+    zoomTo(0);
+  }
+  const view = { t, index, select, reset, zoom };
+  const diagram = <Diagram {...view} zoom={Math.max(0, zoom)} />;
+  const [name, m] = t.stages[index];
+  const [lon, lat] = places[name];
   return (
-    <div>
-      <div ref={el} className="scene">
+    <div className="relief">
+      <div ref={el} className={"scene" + (expanded ? " expanded" : "")}>
         {enabled && visible ? (
           <Fallback alt={diagram}>
             <Suspense fallback={diagram}>
-              <Terrain {...{ t, index, select, reset, zoom }} />
+              <Terrain {...view} exaggeration={scale} />
             </Suspense>
           </Fallback>
         ) : (
           diagram
         )}
-        {(t || enabled) && (
-          <span className="marker absolute left-3 bottom-3 z-4 pointer-events-none">
-            {t
-              ? t.stages[index][0] + " · " + altitude(t.stages[index][1])
-              : treks[index].name}
-          </span>
-        )}
         <div className="sceneTools">
           {ready && (
-            <button onClick={() => enable(!enabled)}>
+            <button
+              onClick={() => {
+                enable(!enabled);
+                home();
+              }}
+            >
+              {enabled ? <MapIcon size={16} /> : <Mountain size={16} />}
               {enabled ? "2D map" : "3D terrain"}
             </button>
           )}
           {enabled && (
-            <>
-              <button aria-label="Zoom in" onClick={() => zoomTo((v) => v + 1)}>
-                <Plus size={17} />
-              </button>
-              <button
-                aria-label="Zoom out"
-                onClick={() => zoomTo((v) => v - 1)}
-              >
-                <Minus size={17} />
-              </button>
-              <button
-                aria-label="Reset view"
-                onClick={() => setReset((r) => r + 1)}
-              >
-                <RotateCcw size={18} />
-              </button>
-            </>
+            <button
+              aria-label="Vertical scale"
+              title="Vertical scale"
+              onClick={() => exaggerate(scale === 1 ? 1.6 : 1)}
+            >
+              {scale}×
+            </button>
           )}
+          <button
+            aria-label={expanded ? "Close" : "Full screen"}
+            onClick={() => expand(!expanded)}
+          >
+            {expanded ? <Minimize size={17} /> : <Maximize size={17} />}
+          </button>
         </div>
+        <div className="mapZoom">
+          <button
+            aria-label="Zoom in"
+            onClick={() => zoomTo((v) => Math.min(v + 1, 9))}
+          >
+            <Plus size={17} />
+          </button>
+          <button
+            aria-label="Zoom out"
+            onClick={() => zoomTo((v) => Math.max(v - 1, enabled ? -9 : 0))}
+          >
+            <Minus size={17} />
+          </button>
+          <button aria-label="Reset view" onClick={home}>
+            <RotateCcw size={17} />
+          </button>
+        </div>
+        <div className="mapCaption">
+          <strong>
+            {name} · {altitude(m)}
+          </strong>
+          <span>
+            {index === t.stages.length - 1
+              ? "Return transfer outside this map"
+              : lat.toFixed(3) + "° N   " + lon.toFixed(3) + "° E"}
+          </span>
+        </div>
+        {expanded && (
+          <div className="mapStep">
+            <button
+              aria-label="Previous day"
+              disabled={!index}
+              onClick={() => select(index - 1)}
+            >
+              <ChevronLeft />
+            </button>
+            {index + 1} / {t.stages.length}
+            <button
+              aria-label="Next day"
+              disabled={index === t.stages.length - 1}
+              onClick={() => select(index + 1)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        )}
       </div>
       <p className="note">
-        {enabled ? "Drag to orbit · Pinch or scroll to zoom. " : ""}Illustrative
-        terrain and markers. Approximate heights. Never use for navigation.
+        <a
+          href="https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003"
+          target="_blank"
+          rel="noreferrer"
+        >
+          NASA SRTM
+        </a>{" "}
+        ·{" "}
+        {enabled && (
+          <>
+            {" "}
+            <span>Vertical scale</span> {scale}× ·{" "}
+            <span>Drag to orbit · Pinch or scroll to zoom.</span>{" "}
+          </>
+        )}
+        <span>
+          Dashed lines connect approximate stops. Never use for navigation.
+        </span>
       </p>
     </div>
   );
 }
+
 export function Explorer() {
-  const [index, select] = useState(0);
-  const current = treks[index];
+  const [index, pick] = useState(0);
+  const [day, select] = useState(0);
+  const t = treks[index];
+  const [name, m, note] = t.stages[day];
   return (
-    <div className="split">
-      <Scene {...{ index, select }} />
-      <div>
-        <Label>Explore Nepal</Label>
-        <h2>Himalayan Explorer</h2>
-        <div className="row my-7">
-          {treks.map((t, i) => (
-            <button
-              className="option"
-              key={t.id}
-              aria-pressed={i === index}
-              onClick={() => select(i)}
-            >
-              {i + 1}. {t.name}
-            </button>
-          ))}
+    <div className="explorer">
+      <Label>Explore Nepal</Label>
+      <h2>Himalayan Explorer</h2>
+      <div className="ranges">
+        {treks.map((choice, i) => (
+          <button
+            key={choice.id}
+            className="option"
+            aria-pressed={index === i}
+            onClick={() => {
+              pick(i);
+              select(0);
+            }}
+          >
+            {choice.name}
+          </button>
+        ))}
+      </div>
+      <div className="exploreGrid">
+        <Scene key={t.id} t={t} index={day} select={select} />
+        <div className="exploreStory">
+          <div className="rangePeak">
+            <Mountain size={19} /> {t.peak} · {altitude(t.summit)}
+          </div>
+          <h3>{t.name}</h3>
+          <p>{t.intro}</p>
+          <div className="rangeDays">
+            <div className="row justify-between">
+              <button
+                className="circle"
+                aria-label="Previous day"
+                disabled={day === 0}
+                onClick={() => select(day - 1)}
+              >
+                <ChevronLeft />
+              </button>
+              <strong>
+                Day {day + 1} / {t.stages.length}
+              </strong>
+              <button
+                className="circle"
+                aria-label="Next day"
+                disabled={day === t.stages.length - 1}
+                onClick={() => select(day + 1)}
+              >
+                <ChevronRight />
+              </button>
+            </div>
+            <input
+              type="range"
+              aria-label="Trek days"
+              min={1}
+              max={t.stages.length}
+              value={day + 1}
+              onChange={(e) => select(Number(e.target.value) - 1)}
+            />
+            <div aria-live="polite">
+              <b>
+                {name} · {altitude(m)}
+              </b>
+              <p>{note}</p>
+            </div>
+          </div>
+          <Action to={url(t)}>Explore Trek</Action>
         </div>
-        <h3>
-          {current.peak} · {altitude(current.summit)}
-        </h3>
-        <p>{current.intro}</p>
-        <Action to={url(current)}>Explore Trek</Action>
       </div>
     </div>
   );
@@ -367,7 +387,7 @@ export function Route({ t }: { t: Trek }) {
       </div>
       <div className="dayOverview">
         <div className="stageFrame" data-scene={photo}>
-          <Picture key={photo} id={photo} />
+          <Picture story key={photo} id={photo} />
           <TrailStory
             label={"Watch from day " + chapterDay}
             trek={t}

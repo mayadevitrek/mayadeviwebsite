@@ -12,8 +12,9 @@ import {
 } from "lucide-react";
 import { type Trek, altitude, url } from "../data/treks";
 import { chapters } from "../data/chapters";
-import { Action, Picture, base } from "./common";
+import { Action, base, storyImage } from "./common";
 import { ambience } from "./ambient";
+import { gallery } from "../data/content";
 const duration = 8500;
 
 export function TrailStory({
@@ -77,6 +78,13 @@ function Viewer({
   const [day, image, title, copy] = scenes[step];
   const [village, meters] = trek.stages[day - 1];
   const last = step === scenes.length - 1;
+  useEffect(() => {
+    if (last) return;
+    const next = new Image();
+    next.fetchPriority = "low";
+    next.src = storyImage(scenes[step + 1][1]);
+    next.decode().catch(() => {});
+  }, [scenes, step, last]);
   function select(i: number) {
     go(i);
     elapsed.current = 0;
@@ -156,7 +164,11 @@ function Viewer({
     >
       <div className="walkView">
         <div key={image} className="walkArt" data-scene={image}>
-          <Picture id={image} priority />
+          <img
+            src={storyImage(image)}
+            alt={gallery[image]}
+            fetchPriority="high"
+          />
         </div>
         <div className="walkHead">
           <div className="walkName">

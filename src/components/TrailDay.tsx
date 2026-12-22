@@ -62,7 +62,7 @@ export function TrailDay() {
   return (
     <section className="daylight" aria-label="A day on the trail">
       <div key={current.image} className="dayImage" data-scene={current.image}>
-        <Picture id={current.image} />
+        <Picture story id={current.image} />
       </div>
       <div className="wrap">
         <Label>Life in Nepal · A sample day</Label>

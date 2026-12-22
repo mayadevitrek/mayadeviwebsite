@@ -1,269 +1,197 @@
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei/core/OrbitControls.js";
-import { useEffect, useMemo, useRef } from "react";
-import * as THREE from "three";
 import type { OrbitControls as Controls } from "three-stdlib";
-import { station, subdivisions, trace } from "../data/relief";
-import { treks, type Trek } from "../data/treks";
-import outline from "../data/nepal.json";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import * as THREE from "three";
+import { sheet } from "../data/relief";
+import type { Trek } from "../data/treks";
+import { base } from "./common";
+import { Pins, locations, type View } from "./ReliefMap";
 
-// Deterministic ridged value noise. No terrain samples are implied.
-function hash(x: number, z: number) {
-  const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
-  return h - Math.floor(h);
-}
-const smooth = (v: number) => v * v * (3 - 2 * v);
-function noise(x: number, z: number) {
-  const u = Math.floor(x),
-    v = Math.floor(z),
-    a = smooth(x - u),
-    b = smooth(z - v);
-  return (
-    (1 - b) * ((1 - a) * hash(u, v) + a * hash(u + 1, v)) +
-    b * ((1 - a) * hash(u, v + 1) + a * hash(u + 1, v + 1))
-  );
-}
-function elevation(x: number, z: number, t?: Trek) {
-  let rough = 0;
-  const seed = t ? t.center[0] * 17 : 0;
-  for (let f = 0.58; f < 31; f *= 2.05)
-    rough +=
-      (1 - Math.abs(noise((x + seed) * f, z * f) * 2 - 1)) / Math.pow(f, 0.85);
-  if (t) {
-    const spine = station(t, ((x + 4.92) / 9.84) * (t.stages.length - 1));
-    const offset = Math.abs(z - (spine.z - 50) * 0.08);
-    const wall = 1 - Math.exp(-0.7 * offset);
-    return (spine.meters - 3000) / 2430 + wall * (0.08 + rough * 0.55);
-  }
-  const distance = z - 0.41 * x + 1;
-  return (
-    (rough * 0.59 + 0.13) * Math.exp(-distance * distance * 0.74) +
-    0.13 * rough -
-    0.46
-  );
-}
-function land(t?: Trek) {
-  const detail = innerWidth < 780 ? 128 : 224;
-  const mesh = new THREE.PlaneGeometry(12, 8, detail, Math.round(detail * 0.7));
+function land(
+  t: Trek,
+  buffer: ArrayBuffer,
+  exaggeration: number,
+  stride: number,
+) {
+  const { width, depth, cols: rawCols, rows: rawRows } = sheet(t);
+  const cols = (rawCols - 1) / stride + 1,
+    rows = (rawRows - 1) / stride + 1;
+  const samples = new Uint16Array(buffer);
+  if (samples.length !== rawCols * rawRows)
+    throw Error("Invalid elevation grid");
+  const scale = 12 / width,
+    length = depth * scale;
+  const mesh = new THREE.PlaneGeometry(12, length, cols - 1, rows - 1);
   mesh.rotateX(-Math.PI / 2);
-  const pos = mesh.attributes.position,
-    colors = [];
-  const forest = new THREE.Color(t?.id === "mustang" ? "#91684a" : "#164539");
-  const moss = new THREE.Color(t?.id === "mustang" ? "#dda264" : "#659280");
-  const rock = new THREE.Color("#7e8074");
-  const snow = new THREE.Color("#f6f9ff");
-  const clamp = THREE.MathUtils.clamp;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      z = pos.getZ(i),
-      h = elevation(x, z, t);
-    pos.setY(i, h);
-    const v = h + (noise(x * 5, z * 5) - 0.5) * 0.23;
-    const color = forest
-      .clone()
-      .lerp(moss, clamp(v + 0.84, 0, 1))
-      .lerp(rock, clamp((v - 0.14) * 1.55, 0, 1))
-      .lerp(snow, clamp((v - (t ? 1.03 : 0.68)) * 3.25, 0, 1));
-    colors.push(color.r, color.g, color.b);
-  }
-  mesh.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  mesh.computeVertexNormals();
-  return mesh;
-}
-// Extend the mesh boundary down to a level base, like a cut relief model.
-function cutEdges(surface: THREE.PlaneGeometry) {
-  const { widthSegments: w, heightSegments: h } = surface.parameters;
-  const perimeter: number[] = [];
-  for (let x = 0; x < w; x++) perimeter.push(x);
-  for (let z = 0; z < h; z++) perimeter.push(z * (w + 1) + w);
-  for (let x = w; x > 0; x--) perimeter.push(h * (w + 1) + x);
-  for (let z = h; z > 0; z--) perimeter.push(z * (w + 1));
-  const pos = surface.attributes.position;
-  const points: number[] = [];
-  for (let k = 0; k < perimeter.length; k++) {
-    const a = perimeter[k],
-      b = perimeter[(k + 1) % perimeter.length];
-    const top = (i: number) => [pos.getX(i), pos.getY(i), pos.getZ(i)];
-    const base = (i: number) => [pos.getX(i), -1.42, pos.getZ(i)];
-    points.push(
-      ...top(a),
-      ...top(b),
-      ...base(a),
-      ...top(b),
-      ...base(a),
-      ...base(b),
-    );
-  }
-  const edges = new THREE.BufferGeometry();
-  edges.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-  edges.computeVertexNormals();
-  return edges;
-}
-function coordinate(u: number, v: number, t?: Trek) {
-  const x = (u - 50) * 0.12,
-    z = (v - 50) * 0.08;
-  return new THREE.Vector3(x, elevation(x, z, t) + 0.135, z);
-}
-interface Props {
-  t?: Trek;
-  index: number;
-  select: (i: number) => void;
-  reset: number;
-  zoom: number;
-}
-function Mountains({ t, index, select, reset, zoom }: Props) {
-  const controls = useRef<Controls>(null);
-  const { camera, invalidate, size } = useThree();
-  const geometry = useMemo(() => land(t), [t]);
-  const edges = useMemo(() => cutEdges(geometry), [geometry]);
-  const path = useMemo(
-    () =>
-      t
-        ? trace(t).map(({ x, z }) => coordinate(x, z, t))
-        : outline.geometry.coordinates[0].map(([x, y]) =>
-            coordinate((x - 79.6) * 11, (31 - y) * 19),
-          ),
-    [t],
-  );
-  const markers = useMemo(
-    () =>
-      t
-        ? t.stages.map((_, i) => path[i * subdivisions])
-        : treks.map(({ center: [x, y] }) =>
-            coordinate((x - 79.6) * 11, (31 - y) * 19),
-          ),
-    [t, path],
-  );
-  const aim = useRef<THREE.Vector3 | null>(null),
-    eye = useRef(new THREE.Vector3());
-  const lastReset = useRef(reset),
-    prev = useRef(index);
-  useEffect(() => {
-    const overview = lastReset.current !== reset || prev.current === index;
-    lastReset.current = reset;
-    prev.current = index;
-    aim.current = overview ? new THREE.Vector3() : markers[index].clone();
-    eye.current = overview
-      ? new THREE.Vector3(0, 11, 8).multiplyScalar(
-          Math.max(1, (size.height / size.width) * 1.46),
-        )
-      : aim.current.clone().add(new THREE.Vector3(0, 6.1, 5.6));
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      camera.position.copy(eye.current);
-      controls.current?.target.copy(aim.current);
-      aim.current = null;
+  const pos = mesh.attributes.position;
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < cols; x++) {
+      const height = samples[(y * rawCols + x) * stride];
+      pos.setY(y * cols + x, height * scale * exaggeration);
     }
-    invalidate();
-  }, [index, markers, reset, camera, invalidate, size]);
-  const prevZoom = useRef(zoom);
+  // Evaluate the same two triangles as PlaneGeometry at each WGS84 point.
+  const markers = locations(t).map(([u, v]) => {
+    const x = u * (cols - 1),
+      y = v * (rows - 1),
+      i = Math.floor(x) + cols * Math.floor(y);
+    const a = x % 1,
+      b = y % 1;
+    const z =
+      a + b <= 1
+        ? (1 - a - b) * pos.getY(i) +
+          a * pos.getY(i + 1) +
+          b * pos.getY(i + cols)
+        : (a + b - 1) * pos.getY(i + cols + 1) +
+          (1 - b) * pos.getY(i + 1) +
+          (1 - a) * pos.getY(i + cols);
+    return new THREE.Vector3((u - 0.5) * 12, z, (v - 0.5) * length);
+  });
+  return { mesh, markers };
+}
+
+type Props = View & { exaggeration: number };
+function Mountains({
+  view,
+  layer,
+}: {
+  view: Props;
+  layer: RefObject<HTMLDivElement | null>;
+}) {
+  const { t, reset, index, zoom, exaggeration } = view;
+  const url = base + "terrain/" + sheet(t).id;
+  const data = useLoader(THREE.FileLoader, url + ".bin", (loader) =>
+    loader.setResponseType("arraybuffer"),
+  );
+  const texture = useLoader(THREE.TextureLoader, url + ".webp");
+  // Use fewer terrain vertices on compact displays. Retain full relief texture detail.
+  const { camera, invalidate, size } = useThree();
+  const stride = size.width < 480 ? 3 : size.width < 850 ? 2 : 1;
+  const { mesh, markers } = useMemo(
+    () => land(t, data as ArrayBuffer, exaggeration, stride),
+    [t, data, exaggeration, stride],
+  );
+  useEffect(() => () => mesh.dispose(), [mesh]);
+  const orbit = useRef<Controls>(null);
+  const destination = useRef<{ eye: THREE.Vector3; aim: THREE.Vector3 } | null>(
+    null,
+  );
+  const prior = useRef({ index, reset, zoom });
   useEffect(() => {
-    const offset = zoom - prevZoom.current;
-    const orbit = controls.current;
-    prevZoom.current = zoom;
-    if (!offset || !orbit) return;
-    aim.current = null;
-    const vector = camera.position.clone().sub(orbit.target);
-    vector
-      .multiplyScalar(0.78 ** offset)
-      .clampLength(orbit.minDistance, orbit.maxDistance);
-    camera.position.copy(orbit.target).add(vector);
-    orbit.update();
+    const previous = prior.current;
+    prior.current = { index, reset, zoom };
+    const controls = orbit.current;
+    if (!controls) return;
+    const amount = zoom - previous.zoom;
+    const overview =
+      reset !== previous.reset ||
+      index === markers.length - 1 ||
+      index === previous.index;
+    const aim = overview
+      ? markers[markers.length - 1].clone().lerp(markers[0], 0.67)
+      : markers[index].clone();
+    const eye = aim
+      .clone()
+      .add(
+        new THREE.Vector3(
+          0,
+          overview ? 5.4 : 2.65,
+          overview ? 6.2 : 3.15,
+        ).multiplyScalar(Math.max(1, Math.min(1.44, size.height / size.width))),
+      );
+    if (amount && reset === previous.reset) {
+      aim.copy(controls.target);
+      eye
+        .copy(camera.position)
+        .sub(aim)
+        .multiplyScalar(0.76 ** amount)
+        .clampLength(1.5, 19)
+        .add(aim);
+    }
+    if (
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      amount ||
+      (previous.index === index && previous.reset === reset)
+    ) {
+      camera.position.copy(eye);
+      controls.target.copy(aim);
+      controls.update();
+      destination.current = null;
+    } else destination.current = { eye, aim };
     invalidate();
-  }, [camera, zoom, invalidate]);
-  useFrame(() => {
-    if (aim.current && controls.current) {
-      camera.position.lerp(eye.current, 0.105);
-      controls.current.target.lerp(aim.current, 0.105);
-      controls.current.update();
-      if (camera.position.distanceTo(eye.current) < 0.015) aim.current = null;
+  }, [index, markers, reset, zoom, camera, invalidate, size]);
+  const point = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, dt) => {
+    const controls = orbit.current,
+      els = layer.current?.children;
+    if (!controls || !els) return;
+    const target = destination.current;
+    if (target) {
+      const alpha = 1 - Math.exp(-9 * Math.min(0.4, dt));
+      camera.position.lerp(target.eye, alpha);
+      controls.target.lerp(target.aim, alpha);
+      controls.update();
+      if (camera.position.distanceTo(target.eye) < 0.004)
+        destination.current = null;
       else invalidate();
     }
+    camera.updateMatrixWorld();
+    const path: string[] = [];
+    for (const [i, p] of markers.entries()) {
+      point.copy(p).project(camera);
+      const x = 50 * (point.x + 1),
+        y = 50 * (1 - point.y);
+      const node = els[i + 1] as HTMLElement;
+      node.style.left = x + "%";
+      node.style.top = y + "%";
+      node.style.visibility =
+        point.z > 1 || point.z < -1 ? "hidden" : "visible";
+      if (i < markers.length - 1) path.push(x + "," + y);
+    }
+    for (const line of els[0].children)
+      line.setAttribute("points", path.join(" "));
+    const compass = els[els.length - 1] as HTMLElement;
+    compass.style.transform = "rotate(" + controls.getAzimuthalAngle() + "rad)";
   });
-  const progress = index * subdivisions;
   return (
     <>
-      <hemisphereLight args={["#e3f2ff", "#66819b", 1.85]} />
-      <directionalLight
-        position={[-6, 6, -2]}
-        color="#ffebcc"
-        intensity={2.05}
-      />
-      <mesh geometry={edges}>
-        <meshStandardMaterial color="#213933" side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={geometry}>
-        <meshStandardMaterial
-          vertexColors
-          flatShading
+      <mesh geometry={mesh}>
+        <meshBasicMaterial
+          map={texture}
+          map-colorSpace={THREE.SRGBColorSpace}
+          map-anisotropy={2}
           side={THREE.DoubleSide}
         />
       </mesh>
-      <mesh renderOrder={1}>
-        <tubeGeometry
-          args={[new THREE.CatmullRomCurve3(path), 280, 0.024, 5, false]}
-        />
-        <meshBasicMaterial depthTest={false} color="#fff6db" />
-      </mesh>
-      {t && index > 0 && (
-        <mesh renderOrder={2}>
-          <tubeGeometry
-            args={[
-              new THREE.CatmullRomCurve3(path.slice(0, progress + 1)),
-              progress,
-              0.046,
-              6,
-              false,
-            ]}
-          />
-          <meshBasicMaterial depthTest={false} color="#ff6827" />
-        </mesh>
-      )}
-      {markers.map((p, i) => (
-        <group position={p} key={i}>
-          {i === index && (
-            <mesh renderOrder={3}>
-              <sphereGeometry args={[0.205, 18, 14]} />
-              <meshBasicMaterial color="#183128" depthTest={false} />
-            </mesh>
-          )}
-          <mesh
-            renderOrder={4}
-            onClick={(e) => {
-              e.stopPropagation();
-              select(i);
-            }}
-          >
-            <sphereGeometry args={[i === index ? 0.155 : 0.105, 12, 10]} />
-            <meshBasicMaterial
-              depthTest={false}
-              color={i === index ? "#ff732a" : "#fff"}
-            />
-          </mesh>
-        </group>
-      ))}
       <OrbitControls
-        ref={controls}
+        ref={orbit}
         makeDefault
-        minDistance={2}
-        maxDistance={32}
-        maxPolarAngle={Math.PI * 0.47}
+        minDistance={1.5}
+        maxDistance={19}
+        maxPolarAngle={Math.PI * 0.415}
         onStart={() => {
-          aim.current = null;
+          destination.current = null;
         }}
       />
     </>
   );
 }
-export default function Terrain(props: Props) {
+
+export default function Terrain(view: Props) {
+  const layer = useRef<HTMLDivElement>(null);
   return (
-    <Canvas
-      dpr={[1, 1.5]}
-      frameloop="demand"
-      camera={{ position: [0, 11, 7], fov: 43 }}
-    >
-      <color attach="background" args={["#193b3c"]} />
-      <fog attach="fog" args={["#193b3c", 16, 42]} />
-      <Mountains {...props} />
-    </Canvas>
+    <>
+      <Canvas
+        dpr={[1, 1.5]}
+        gl={{ antialias: false }}
+        frameloop="demand"
+        camera={{ position: [0, 6, 7], fov: 46 }}
+      >
+        <color attach="background" args={["#b4cbd2"]} />
+        <fog attach="fog" args={["#bacfd6", 8, 22]} />
+        <Mountains view={view} layer={layer} />
+      </Canvas>
+      <Pins view={view} layer={layer} />
+    </>
   );
 }

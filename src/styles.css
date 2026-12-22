@@ -1111,7 +1111,7 @@ progress {
   background: #ffac78;
 }
 .diagram,
-.diagram svg,
+.diagram svg:not(.lucide),
 .profile svg {
   width: 100%;
   height: 100%;

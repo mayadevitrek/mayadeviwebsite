@@ -1,8 +1,11 @@
+import { languages, locales, locale, chooseLanguage } from "../i18n";
 import { greeting, whatsAppUrl } from "../data/inquiry";
 import { WhatsApp } from "./WhatsApp";
 import { useEffect, useState, useRef } from "react";
 import {
   Search,
+  Globe2,
+  Check,
   Heart,
   ChevronDown,
   Menu,
@@ -20,10 +23,10 @@ const groups: Record<string, string[]> = {
 };
 function Logo() {
   return (
-    <a className="logo" href={base}>
+    <a className="logo" translate="no" href={base}>
       <img src={base + "mark.svg"} alt="" />
-      <span>
-        Maya Devi<small>Trekking</small>
+      <span translate="no">
+        Maya Devi<small translate="no">Trekking</small>
       </span>
     </a>
   );
@@ -43,6 +46,8 @@ export function Header() {
   const [menu, setMenu] = useState(""),
     [scrolled, setScrolled] = useState(false);
   const header = useRef<HTMLElement>(null);
+  const [languageError, setLanguageError] = useState(false);
+  const languageButton = useRef<HTMLButtonElement>(null);
   const saved = useList("saved");
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 30);
@@ -112,12 +117,56 @@ export function Header() {
         Skip to content
       </a>
       <Logo />
-      <nav>
-        {dropdown("Treks")}
-        <a href={base + "explorer/"}>Himalayan Explorer</a>
-        {dropdown("Travel Guide")}
-        {dropdown("About Us")}
-      </nav>
+      <div className="navigation">
+        <nav>
+          {dropdown("Treks")}
+          <a href={base + "explorer/"}>Himalayan Explorer</a>
+          {dropdown("Travel Guide")}
+          {dropdown("About Us")}
+        </nav>
+        <div className="language">
+          <button
+            type="button"
+            ref={languageButton}
+            className="languageToggle"
+            aria-label="Language"
+            aria-expanded={menu === "language"}
+            aria-controls="languages"
+            onClick={() => {
+              setMenu(menu === "language" ? "" : "language");
+              setLanguageError(false);
+            }}
+          >
+            <Globe2 size={18} />
+            {locale.toUpperCase()}
+            <ChevronDown size={14} />
+          </button>
+          <div id="languages" hidden={menu !== "language"}>
+            {locales.map((code) => (
+              <button
+                key={code}
+                lang={code}
+                aria-pressed={code === locale}
+                onClick={async () => {
+                  try {
+                    await chooseLanguage(code);
+                    setMenu("");
+                    languageButton.current?.focus();
+                  } catch {
+                    setLanguageError(true);
+                  }
+                }}
+              >
+                {languages[code]}
+                {code === locale && <Check size={17} />}
+              </button>
+            ))}
+            {languageError && (
+              <p role="alert">Could not load language. Try again.</p>
+            )}
+          </div>
+        </div>
+      </div>
       <div className="tools">
         <a href={base + "treks/?search=1"} aria-label="Search treks">
           <Search />

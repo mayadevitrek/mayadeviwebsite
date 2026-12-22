@@ -220,6 +220,13 @@
     transform: translateY(10px);
   }
 }
+.walkText small {
+  display: block;
+  font-size: clamp(16px, 1.4vw, 20px);
+  letter-spacing: 0.11em;
+  line-height: 1.55;
+  text-shadow: 0 1px 6px #021a19;
+}
 .walkText h2 {
   font-size: clamp(54px, 7vw, 126px);
   line-height: 0.98;
@@ -352,8 +359,8 @@
     display: none;
   }
   .walkText small {
-    letter-spacing: 0.14em;
-    font-size: 10px;
+    letter-spacing: 0.06em;
+    font-size: clamp(14px, 3.8vw, 16px);
     margin-bottom: 14px;
   }
   .walkText {
@@ -392,11 +399,27 @@
     display: none;
   }
 }
-.walkArt[data-scene="bridge"] img {
-  object-position: 79% 48%;
+.walkArt > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.walkArt[data-scene="caravan"] img {
-  object-position: 68% 48%;
+@media (max-aspect-ratio: 4/5) {
+  .walkView {
+    background: #041616;
+  }
+  .walkArt {
+    height: 72%;
+    mask-image: linear-gradient(black 64%, transparent);
+  }
+  .walkView:after {
+    background: linear-gradient(
+      #041616b0,
+      transparent 27%,
+      transparent 37%,
+      #041616b0 67%
+    );
+  }
 }
 .journeyLine {
   background:
@@ -1345,9 +1368,6 @@ body:has(.tripPlanner) header {
   padding: 7px 13px 7px 8px;
   border-radius: 30px;
 }
-.stageFrame[data-scene="bridge"] img {
-  object-position: 69% 53%;
-}
 .stageText .label {
   margin-bottom: 16px;
 }
@@ -1400,9 +1420,6 @@ body:has(.tripPlanner) header {
   }
   .dayTimeline button {
     font-size: 12px;
-  }
-  .dayImage[data-scene="bridge"] img {
-    object-position: 80% 50%;
   }
   .stageFrame {
     height: 162px;
@@ -1653,4 +1670,10 @@ body:has(.tripPlanner) header {
   .reach .phone {
     font-size: 16px;
   }
+}
+
+.info .storyMeta {
+  font-size: clamp(17px, 1.3vw, 21px);
+  font-weight: 600;
+  margin: 0 0 15px;
 }

@@ -1,0 +1,296 @@
+.explorer h2 {
+  margin-bottom: 24px;
+}
+.ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.ranges button {
+  padding: 10px 16px;
+}
+.exploreGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: 5%;
+  align-items: center;
+}
+.exploreGrid .scene {
+  height: clamp(480px, 44vw, 700px);
+}
+.exploreStory h3 {
+  font-size: clamp(32px, 3.1vw, 55px);
+  line-height: 1.04;
+  margin: 20px 0 12px;
+}
+.rangePeak {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.rangeDays {
+  padding-block: 20px;
+  border-block: 1px solid #8899896b;
+  margin: 24px 0;
+}
+.rangeDays input[type="range"] {
+  width: 100%;
+  padding: 0;
+  cursor: pointer;
+  accent-color: #eb813c;
+  margin: 16px 0 20px;
+  height: 5px;
+}
+.rangeDays p {
+  font-size: 15px;
+  margin: 5px 0 0;
+  min-height: 3em;
+}
+.relief {
+  min-width: 0;
+}
+.relief .note {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 12px 0 18px;
+}
+.relief .note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.scene,
+.diagram {
+  background: #1b352f;
+}
+.scene {
+  height: clamp(416px, 39vw, 630px);
+  border-radius: 15px;
+  color: var(--pine);
+}
+.scene.expanded {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  z-index: 90;
+  border-radius: 0;
+}
+body:has(.scene.expanded) {
+  overflow: hidden;
+}
+.diagram {
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+}
+.diagram:active {
+  cursor: grabbing;
+}
+.reliefTexture {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+.mapPins,
+.mapPins svg:not(.lucide) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+.mapPins polyline {
+  stroke: #1c322c99;
+  stroke-width: 4;
+  fill: none;
+}
+.mapPins polyline + polyline {
+  stroke: #ffdf9e;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.mapPins .dot {
+  pointer-events: auto;
+  line-height: 23px;
+  min-width: 23px;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px #102d2888;
+  border: 1px solid #fff;
+}
+.mapPins .dot[aria-pressed="true"],
+.mapPins .dot:hover {
+  min-width: 30px;
+  line-height: 30px;
+  z-index: 3;
+  background: #ff934e;
+  box-shadow:
+    0 0 0 3px #183127,
+    0 0 0 9px #ff97494e;
+}
+.peakPin {
+  display: flex;
+  color: white;
+  gap: 6px;
+  align-items: center;
+  position: absolute;
+  transform: translate(-50%, -120%);
+  font-size: 12px;
+  font-weight: 650;
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+  background: #132c29dd;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+.peakPin:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px);
+  border: 5px solid transparent;
+  border-top-color: #132c29dd;
+}
+.compass {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: #102a28d9;
+  color: white;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  font-size: 11px;
+  border-radius: 50%;
+  height: 46px;
+  width: 46px;
+  box-shadow: 0 1px 4px #16312e57;
+}
+.compass svg {
+  color: #ff914b;
+}
+.sceneTools button,
+.mapZoom button,
+.mapStep button {
+  border: 0;
+  background: var(--paper);
+  color: var(--pine);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-width: 37px;
+  height: 37px;
+  font-size: 13px;
+  box-shadow: 0 1px 6px #011c1580;
+  border-radius: 8px;
+  padding: 0 9px;
+}
+.mapZoom,
+.mapStep {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 6px;
+  flex-direction: column;
+  z-index: 4;
+}
+.mapStep {
+  right: auto;
+  left: 15px;
+  bottom: 100px;
+  flex-direction: row;
+  align-items: center;
+  background: #112a26db;
+  color: white;
+  border-radius: 9px;
+  gap: 12px;
+  font-size: 14px;
+}
+.scene button:hover:not(.dot) {
+  background: #ffc293;
+  color: var(--pine);
+}
+.mapCaption {
+  pointer-events: none;
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  display: grid;
+  gap: 3px;
+  background: #102926ed;
+  color: white;
+  padding: 11px 15px;
+  border-radius: 9px;
+  font-size: 15px;
+  max-width: calc(100% - 84px);
+}
+.mapCaption span {
+  font-size: 11px;
+  color: #e4e9df;
+  letter-spacing: 0.06em;
+  white-space: pre-wrap;
+}
+@media (max-width: 960px) {
+  .exploreGrid {
+    grid-template-columns: 100%;
+    gap: 8px;
+  }
+  .exploreGrid .scene {
+    height: 460px;
+  }
+  .rangeDays p {
+    min-height: 0;
+  }
+}
+@media (max-width: 640px) {
+  .exploreGrid .scene:not(.expanded),
+  .scene:not(.expanded) {
+    height: clamp(368px, 109vw, 470px);
+  }
+  .sceneTools {
+    left: 11px;
+    top: 11px;
+    gap: 4px;
+  }
+  .sceneTools button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .ranges button {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+  .mapCaption {
+    font-size: 13px;
+    left: 11px;
+    bottom: 11px;
+    padding: 9px 10px;
+  }
+  .mapZoom {
+    right: 11px;
+    bottom: 11px;
+  }
+  .compass {
+    right: 10px;
+    top: 10px;
+    width: 39px;
+    height: 39px;
+  }
+  .peakPin {
+    font-size: 10px;
+  }
+}
+
+.mapPins .dot:not([style]),
+.mapPins .peakPin:not([style]) {
+  visibility: hidden;
+}
+.exploreGrid .scene.expanded {
+  height: 100dvh;
+}

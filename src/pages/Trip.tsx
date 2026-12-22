@@ -39,6 +39,7 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
           <>
             <Explorer />
             <div className="mt-16">
+              <h2 className="mb-6">View all of Nepal</h2>
               <Atlas list={treks} />
             </div>
           </>

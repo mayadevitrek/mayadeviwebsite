@@ -3,6 +3,12 @@ import { ArrowUpRight } from "lucide-react";
 import { gallery } from "../data/content";
 export const base = import.meta.env.BASE_URL;
 export const img = (id: string) => base + "images/" + id + ".webp";
+export const storyImage = (id: string) =>
+  img(
+    ["dawn", "hero", "gokyo-wide", "annapurna-wide"].includes(id)
+      ? id
+      : "stories/" + id,
+  );
 const mobileImages = new Set([
   "annapurna-wide",
   "gokyo-wide",
@@ -17,11 +23,23 @@ export function Picture({
   id,
   priority = false,
   tallCrop = false,
+  story = false,
 }: {
   id: string;
   priority?: boolean;
   tallCrop?: boolean;
+  story?: boolean;
 }) {
+  if (story)
+    return (
+      <picture>
+        <img
+          src={storyImage(id)}
+          alt={gallery[id]}
+          loading={priority ? "eager" : "lazy"}
+        />
+      </picture>
+    );
   return (
     <picture>
       {id === "dawn" && (
