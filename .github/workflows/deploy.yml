@@ -48,6 +48,14 @@ jobs:
                grep -Fq 'https://wa.me/9779849380594?text=' "$RUNNER_TEMP/home.html" &&
                grep -Fq 'Walk the trail' "$RUNNER_TEMP/home.html" &&
                grep -Fq 'Search journeys' "$RUNNER_TEMP/home.html" &&
+               grep -Fq 'class="languageToggle"' "$RUNNER_TEMP/home.html" &&
+               grep -Fq '简体中文' "$RUNNER_TEMP/home.html" &&
+               curl --fail --silent --show-error --max-time 15 "$site/images/stories/bridge.webp" -o "$RUNNER_TEMP/bridge.webp" &&
+               cmp -s public/images/stories/bridge.webp "$RUNNER_TEMP/bridge.webp" &&
+               curl --fail --silent --show-error --max-time 15 "$site/terrain/everest.bin" -o "$RUNNER_TEMP/everest.bin" &&
+               cmp -s public/terrain/everest.bin "$RUNNER_TEMP/everest.bin" &&
+               curl --fail --silent --show-error --max-time 15 "$site/explorer/" -o "$RUNNER_TEMP/explorer.html" &&
+               grep -Fq 'NASA SRTM' "$RUNNER_TEMP/explorer.html" &&
                grep -Fq 'noindex' "$RUNNER_TEMP/home.html" &&
                curl --fail --silent --show-error --max-time 15 "$site/treks/everest/" -o "$RUNNER_TEMP/trek.html" &&
                grep -Fq 'Everest Base Camp Trek' "$RUNNER_TEMP/trek.html" &&
@@ -56,7 +64,7 @@ jobs:
                grep -Fq 'class="clouds"' "$RUNNER_TEMP/home.html" &&
                curl --fail --silent --show-error --max-time 15 "$site/images/sunlit.webp" -o "$RUNNER_TEMP/sunlit.webp" &&
                cmp -s public/images/sunlit.webp "$RUNNER_TEMP/sunlit.webp"; then
-              echo "Homepage, search panel, WhatsApp destination, noindex, nested trek page, hero and clouds verified."
+              echo "Homepage, search panel, WhatsApp destination, noindex, nested trek page, hero, clouds, languages, story art and elevation data verified."
               exit 0
             fi
             sleep 8
