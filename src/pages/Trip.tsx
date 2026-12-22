@@ -63,7 +63,6 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
     .slice(0, 3);
   return (
     <>
-      {onWalk && <SanctuaryStory trek={t} ref={walk} />}
       <TripGuide onWalk={onWalk} t={t} selected={selected} pick={pick} />
       <div className="wrap trekBody">
         <section id="route" className="section">
@@ -74,6 +73,9 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
             t={t}
           />
         </section>
+      </div>
+      {onWalk && <SanctuaryStory trek={t} ref={walk} />}
+      <div className="wrap trekBody">
         <section id="gallery">
           <Label>Life on the trail</Label>
           {onWalk ? (

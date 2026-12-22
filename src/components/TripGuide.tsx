@@ -46,9 +46,9 @@ export function TripGuide({
     <>
       <div className="tripLinks" role="navigation" aria-label="Trek sections">
         <div className="wrap">
-          {onWalk && <a href="#trail">Trail story</a>}
           <a href="#overview">Overview</a>
           <a href="#route">Route & itinerary</a>
+          {onWalk && <a href="#trail">Trail story</a>}
           <a href="#gallery">Gallery</a>
           <a href="#essentials">Trip essentials</a>
           <a href="#packing">Packing list</a>

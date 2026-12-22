@@ -60,7 +60,7 @@ jobs:
                curl --fail --silent --show-error --max-time 15 "$site/treks/everest/" -o "$RUNNER_TEMP/trek.html" &&
                grep -Fq 'Everest Base Camp Trek' "$RUNNER_TEMP/trek.html" &&
                curl --fail --silent --show-error --max-time 15 "$site/treks/annapurna/" -o "$RUNNER_TEMP/base-camp.html" &&
-               grep -Fq 'class="sanctuary"' "$RUNNER_TEMP/base-camp.html" &&
+               grep -zEq 'id="overview".*id="route".*id="trail" class="sanctuary".*id="gallery"' "$RUNNER_TEMP/base-camp.html" &&
                grep -Fq 'Ghandruk' "$RUNNER_TEMP/base-camp.html" &&
                curl --fail --silent --show-error --max-time 15 "$site/images/sanctuary/215.webp" -o "$RUNNER_TEMP/ghandruk.webp" &&
                cmp -s public/images/sanctuary/215.webp "$RUNNER_TEMP/ghandruk.webp" &&

@@ -595,12 +595,23 @@ test("the relief map follows the trek, supports zoom and expands without WebGL",
   expect(await width()).toBeGreaterThan(before);
 });
 
-test("the Base Camp trek follows the scroll position, day controls and return to the itinerary", async ({
+test("Base Camp shows trip details, then the scrollable story and gallery", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("treks/annapurna/");
+  await expect(page.locator("h1")).toHaveText("Annapurna Base Camp Trek");
+  await expect(page.locator("#overview")).toBeInViewport();
+  const sections = page.locator("#overview, #route, #trail, #gallery");
+  expect(await sections.evaluateAll((nodes) => nodes.map((n) => n.id))).toEqual(
+    ["overview", "route", "trail", "gallery"],
+  );
   const story = page.locator("#trail");
+  await expect(story).not.toBeInViewport();
+  await page.locator(".tripLinks").getByText("Trail story").click();
+  await expect(story).toHaveAttribute("data-active", "true");
+  await expect(page.locator(".tripLinks")).toBeHidden();
+  await expect(page.locator(".stickybar")).toBeHidden();
   const title = story.locator("h2");
   const current = story.locator(".trailKicker");
   await expect(title).toHaveText("Ghandruk");
@@ -635,7 +646,10 @@ test("the Base Camp trek follows the scroll position, day controls and return to
   await story.getByLabel("Jump to day").selectOption("9");
   await story.getByRole("button", { name: "Night" }).click();
   await expect(title).toHaveText("Pokhara");
-  await story.locator(".trailControls").getByLabel("Trip details").click();
+  await story.locator(".trailControls").getByLabel("Gallery").click();
+  await expect(page.locator("#gallery")).toBeInViewport();
+  await expect(page.locator(".tripLinks")).toBeVisible();
+  await page.locator(".tripLinks").getByText("Overview").click();
   await expect(page.locator("#overview")).toBeInViewport();
   await expect(page.locator(".stickybar")).toBeVisible();
   await page.locator("#overview").getByText("Walk the trail").click();
@@ -660,14 +674,19 @@ test("the Annapurna walk works without WebGL, and other treks keep their origina
     });
   });
   await page.goto("treks/annapurna/");
+  await page.locator("#overview").getByText("Walk the trail").click();
+  await expect(page.locator("#trail")).toHaveAttribute("data-active", "true");
   await expect(page.locator(".trailWalker img")).toBeVisible();
   await page.locator(".trailPart").last().click();
   await expect(page.locator(".trailKicker")).toContainText("Night");
-  await page.locator(".sanctuaryTitle button").click();
+  await page.locator(".sanctuaryTitle").getByText("Trip details").click();
   await expect(page.locator("#overview")).toBeInViewport();
   await expect(page.locator("#gallery figure")).toHaveCount(10);
   await page.locator(".stageFrame .storyLaunch").click();
   await expect(page.locator(".trailKicker")).toContainText("Morning");
+  await expect(page.locator("#trail")).toHaveAttribute("data-active", "true");
+  await page.locator(".sanctuaryTitle").getByText("Gallery").click();
+  await expect(page.locator("#gallery")).toBeInViewport();
   await page.goto("treks/everest/");
   await expect(page.locator("#trail")).toHaveCount(0);
   await expect(page.locator("h1")).toHaveText("Everest Base Camp Trek");

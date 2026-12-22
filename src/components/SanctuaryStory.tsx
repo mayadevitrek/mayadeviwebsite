@@ -8,6 +8,7 @@ import {
 } from "react";
 import {
   ArrowDown,
+  ArrowUp,
   ArrowLeft,
   ArrowRight,
   Camera,
@@ -76,6 +77,7 @@ export default function SanctuaryStory({
   ref: Ref<(day: number) => void>;
 }) {
   const [scene, change] = useState(0);
+  const [nearTrail, setNearTrail] = useState(false);
   const day = Math.floor(scene / slots),
     part = scene % slots;
   const { height: pathHeight, curve } = paths[day];
@@ -113,8 +115,8 @@ export default function SanctuaryStory({
       ((area.offsetHeight - stage.offsetHeight) * limit(step, 0, last)) / last;
     window.scrollTo({ top, behavior: "instant" });
   }
-  function details() {
-    const target = document.getElementById("overview")!;
+  function jumpTo(section: "overview" | "gallery") {
+    const target = document.getElementById(section)!;
     target.setAttribute("tabindex", "-1");
     target.focus({ preventScroll: true });
     target.scrollIntoView({ behavior: "instant", block: "start" });
@@ -166,7 +168,7 @@ export default function SanctuaryStory({
     }
     function update() {
       const rect = area.getBoundingClientRect();
-      const active = rect.top <= 0 && rect.bottom >= stage.offsetHeight - 1;
+      const active = rect.top <= 1 && rect.bottom >= stage.offsetHeight - 1;
       area.dataset.active = String(active);
       const next = limit(
         (-rect.top / Math.max(1, rect.height - stage.offsetHeight)) * last,
@@ -209,24 +211,31 @@ export default function SanctuaryStory({
     window.addEventListener("keydown", key);
     window.addEventListener("hashchange", jump);
     reduce.addEventListener("change", update);
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      if (reduce.matches) return;
-      if (
-        !canvas.current?.getContext("webgl2", { alpha: true, antialias: true })
-      )
-        return;
-      import("./hiker")
-        .then(({ makeHiker }) => {
-          if (stopped) return;
-          model = makeHiker(canvas.current!);
-          wake();
-        })
-        .catch(() => {
-          /* The prerendered walker remains visible. */
-        });
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        setNearTrail(true);
+        if (reduce.matches) return;
+        if (
+          !canvas.current?.getContext("webgl2", {
+            alpha: true,
+            antialias: true,
+          })
+        )
+          return;
+        import("./hiker")
+          .then(({ makeHiker }) => {
+            if (stopped) return;
+            model = makeHiker(canvas.current!);
+            wake();
+          })
+          .catch(() => {
+            /* The prerendered walker remains visible. */
+          });
+      },
+      { rootMargin: "600px 0px" },
+    );
     observer.observe(area);
     return () => {
       stopped = true;
@@ -241,6 +250,7 @@ export default function SanctuaryStory({
     };
   }, []);
   useEffect(() => {
+    if (!nearTrail) return;
     let current = true;
     const image = new Image();
     // Preserve the preceding photo until the next has decoded, then crossfade.
@@ -268,13 +278,13 @@ export default function SanctuaryStory({
     return () => {
       current = false;
     };
-  }, [scene, photo]);
+  }, [nearTrail, scene, photo]);
   return (
     <section
       ref={container}
       id="trail"
       className="sanctuary"
-      data-active="true"
+      data-active="false"
       style={{ "--frames": last } as CSSProperties}
       aria-label="Trail story"
     >
@@ -290,16 +300,19 @@ export default function SanctuaryStory({
               className="trailPhoto"
               key={id}
               src={photoUrl(id)}
-              fetchPriority="high"
+              loading="lazy"
               aria-hidden={id !== loaded}
               alt={id === loaded ? photos[id].title : ""}
             />
           ))}
         </div>
         <div className="sanctuaryTitle">
-          <h1>{trek.name + " Trek"}</h1>
-          <button onClick={details}>
-            Trip details <ArrowDown size={16} />
+          <span>{trek.name + " Trek"}</span>
+          <button onClick={() => jumpTo("overview")}>
+            <ArrowUp size={16} /> Trip details
+          </button>
+          <button onClick={() => jumpTo("gallery")}>
+            Gallery <ArrowDown size={16} />
           </button>
         </div>
         <div className="sanctuaryCaption" aria-live="polite" aria-atomic="true">
@@ -334,7 +347,11 @@ export default function SanctuaryStory({
             <path d={curve} vectorEffect="non-scaling-stroke" />
           </svg>
           <div ref={actor} className="trailWalker" aria-hidden="true">
-            <img src={base + "images/sanctuary/hiker.webp"} alt="" />
+            <img
+              src={base + "images/sanctuary/hiker.webp"}
+              loading="lazy"
+              alt=""
+            />
             <canvas width="320" height="320" ref={canvas} />
           </div>
           {periods.map((label, i) => {
@@ -388,8 +405,10 @@ export default function SanctuaryStory({
               </select>
             </label>
             <button
-              aria-label={scene === last ? "Trip details" : "Next scene"}
-              onClick={() => (scene === last ? details() : go(scene + 1))}
+              aria-label={scene === last ? "Gallery" : "Next scene"}
+              onClick={() =>
+                scene === last ? jumpTo("gallery") : go(scene + 1)
+              }
             >
               {scene === last ? (
                 <ArrowDown size={18} />
@@ -400,10 +419,10 @@ export default function SanctuaryStory({
           </div>
           <button
             className="trailHint"
-            onClick={() => (scene === last ? details() : go(scene + 1))}
+            onClick={() => (scene === last ? jumpTo("gallery") : go(scene + 1))}
           >
             <Footprints size={15} />
-            {scene === last ? "See itinerary" : "Scroll to walk"}
+            {scene === last ? "Gallery" : "Scroll to walk"}
             <ArrowDown size={14} />
           </button>
           <button
