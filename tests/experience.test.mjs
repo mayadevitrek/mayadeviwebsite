@@ -79,3 +79,62 @@ test("every preview language covers navigation and all illustrated chapters", ()
       assert.ok(messages[key]?.trim(), language + " missing " + key);
   }
 });
+
+test("Annapurna Base Camp has five credited photographs per itinerary day", async () => {
+  const { periods, sanctuary } = await import("../src/data/annapurna.ts");
+  const { frames, photos, highlights } =
+    await import("../src/data/photographs.ts");
+  const stages = treks.find((t) => t.id === "annapurna").stages;
+  assert.deepEqual(periods, [
+    "Morning",
+    "Lunch",
+    "Afternoon",
+    "Evening",
+    "Night",
+  ]);
+  assert.equal(sanctuary.length, stages.length);
+  assert.equal(frames.length, stages.length);
+  const folder = "public/images/sanctuary/";
+  const credits = readFileSync(folder + "credits.txt", "utf8");
+  assert.ok(existsSync(folder + "hiker.webp"));
+  for (const [day, moments] of sanctuary.entries()) {
+    assert.equal(moments.length, periods.length);
+    assert.equal(frames[day].length, periods.length);
+    assert.ok(
+      moments.some(
+        ([place, metres]) =>
+          place === stages[day][0] && metres === stages[day][1],
+      ),
+    );
+    assert.ok(frames[day].some((id) => "sanctuary/" + id === highlights[day]));
+  }
+  assert.equal(new Set(frames.flat()).size, stages.length * periods.length);
+  for (const id of frames.flat()) {
+    const { title, author, license, terms, source } = photos[id];
+    assert.match(license, /^CC (BY(-SA)? [0-9]\.[0-9])$|^CC0$/);
+    assert.equal(new URL(terms).hostname, "creativecommons.org");
+    assert.equal(new URL(source).hostname, "commons.wikimedia.org");
+    for (const value of [title, author, license, terms, source])
+      assert.ok(value && credits.includes(value));
+    const data = readFileSync(folder + id + ".webp");
+    assert.equal(data.toString("ascii", 8, 12), "WEBP");
+    assert.equal(data.toString("ascii", 12, 16), "VP8 ");
+    assert.ok((data.readUInt16LE(26) & 0x3fff) >= 1600);
+  }
+  for (const language of ["fr", "zh", "th", "es", "ja", "ko", "de"]) {
+    const messages = JSON.parse(
+      readFileSync("src/locales/" + language + ".json", "utf8"),
+    );
+    for (const word of [
+      ...periods,
+      "Trail story",
+      "Time of day",
+      "Scroll to walk",
+      "Trip details",
+      "Jump to day",
+      "Photo credits",
+      ...sanctuary.flat().map((m) => m[2]),
+    ])
+      assert.ok(messages[word]?.trim(), language + " missing " + word);
+  }
+});

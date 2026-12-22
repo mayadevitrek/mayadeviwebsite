@@ -52,7 +52,9 @@ export default function App({ path }: { path: string }) {
     <>
       <Header />
       <main id="main">
-        {path && path !== "planner" && <Banner {...{ title, path, image }} />}
+        {path && path !== "planner" && trek?.id !== "annapurna" && (
+          <Banner {...{ title, path, image }} />
+        )}
         <Suspense fallback={<p className="wrap section">Loading…</p>}>
           {!path ? (
             <Home />

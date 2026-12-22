@@ -23,20 +23,23 @@ export function TrailStory({
   hero = false,
   start = 0,
   onLaunch,
+  onWalk,
 }: {
   trek: Trek;
   label?: string;
   hero?: boolean;
   start?: number;
   onLaunch?: () => void;
+  onWalk?: (day: number) => void;
 }) {
   const [open, set] = useState(false);
   return (
     <>
       <button
         className={"storyLaunch" + (hero ? " launchHero" : "")}
-        aria-haspopup="dialog"
+        aria-haspopup={onWalk ? undefined : "dialog"}
         onClick={() => {
+          if (onWalk) return onWalk(0);
           onLaunch?.();
           set(true);
         }}

@@ -28,3 +28,4 @@ import "./expedition.css";
 import "./clouds.css";
 import "./languages.css";
 import "./relief.css";
+import "./sanctuary.css";

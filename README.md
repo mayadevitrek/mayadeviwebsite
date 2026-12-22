@@ -36,6 +36,12 @@ Regional maps and 3D meshes use NASA SRTMGL1 elevation samples (https://doi.org/
 
 Each regional grid has 385 × 385 unsigned 16-bit little-endian heights in metres, ordered from north to south and west to east. Everest and Gokyo share the Khumbu sheet. The 2D maps and 3D surfaces use the same locally scaled longitude and latitude grid. The nationwide atlas uses Web Mercator. Relief colours and shading are synthetic. Default vertical exaggeration is 1.6× with a 1× option. Sample day heights in the profile are editorial data and can differ from the nearest terrain sample. Do not use these maps to navigate.
 
+## Annapurna Base Camp story
+
+The trek page at `treks/annapurna/` follows the existing ten-day sample itinerary. Each day in `src/data/annapurna.ts` has five scenes, from morning through night. The walking line illustrates relative heights and is unsuitable for navigation. Scrolling, the arrow keys, and the day and time controls move through the story. With reduced motion or without WebGL the page uses the rendered hiker image.
+
+The rows in `src/data/photographs.ts` follow the same order. The gallery and route preview use one highlight per day. Keep originals, author names, licenses, and source links in sync with `public/images/sanctuary/credits.txt` when changing the WebPs. Some photographs show the surrounding region, with time of day suggested by lighting. The assets are served locally.
+
 ## Illustrated journeys and comparisons
 
 - src/data/chapters.ts ties each scene to a day number in the sample itinerary. Each asset needs a caption in src/data/content.ts and a matching WebP. The story player uses public/images/stories for full-screen illustrations and reuses the two wide cover scenes. Review the day numbers, notes and waypoints together when changing an itinerary. The illustrated journey can be stepped through, played with optional synthesized sound, or launched from an itinerary. Reduced motion starts it paused.

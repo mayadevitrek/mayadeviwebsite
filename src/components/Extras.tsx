@@ -129,10 +129,13 @@ export function Packing({ trip }: { trip?: Trek }) {
 }
 export function Gallery({
   images = Object.keys(gallery),
+  captions,
 }: {
   images?: string[];
+  captions?: string[];
 }) {
   const [index, show] = useState(0);
+  const caption = (i: number) => captions?.[i] ?? gallery[images[i]];
   const viewer = useRef<HTMLDialogElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   function slide(delta: number) {
@@ -175,26 +178,37 @@ export function Gallery({
         ref={rail}
         className="gallery"
         role="region"
-        aria-label="Preview illustrations"
+        aria-label={captions ? "Photographs" : "Preview illustrations"}
         tabIndex={0}
       >
         {images.map((id, i) => (
           <figure key={id}>
             <button
-              aria-label={"Enlarge " + gallery[id]}
+              aria-label={"Enlarge " + caption(i)}
               onClick={() => {
                 show(i);
                 viewer.current?.showModal();
               }}
             >
-              <Picture id={id} />
+              <Picture id={id} alt={caption(i)} />
               <Expand size={22} />
             </button>
-            <figcaption>{gallery[id]}</figcaption>
+            <figcaption>{caption(i)}</figcaption>
           </figure>
         ))}
       </div>
-      <p className="note">AI-generated illustrations of Nepal.</p>
+      {captions ? (
+        <a
+          className="textlink"
+          href={base + "images/sanctuary/credits.txt"}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Photo credits
+        </a>
+      ) : (
+        <p className="note">AI-generated illustrations of Nepal.</p>
+      )}
       <dialog
         className="lightbox"
         aria-label="Gallery viewer"
@@ -215,7 +229,7 @@ export function Gallery({
           >
             <X />
           </button>
-          <Picture story id={images[index]} />
+          <Picture story={!captions} id={images[index]} alt={caption(index)} />
           <div className="row justify-between">
             <button
               className="circle"
@@ -225,7 +239,7 @@ export function Gallery({
               <ArrowLeft />
             </button>
             <span aria-live="polite">
-              {index + 1} / {images.length} · {gallery[images[index]]}
+              {index + 1} / {images.length} · {caption(index)}
             </span>
             <button
               className="circle"

@@ -1,8 +1,9 @@
+import { lazy, useRef, useState } from "react";
+import { highlights } from "../data/photographs";
 import { chapters } from "../data/chapters";
 import { TripGuide, Itinerary } from "../components/TripGuide";
 import { WhatsApp } from "../components/WhatsApp";
 import { trekMessage } from "../data/inquiry";
-import { useState } from "react";
 import { Action, Label, Accordion, useQuery } from "../components/common";
 import { Card } from "../components/Cards";
 import { Route, Explorer } from "../components/Route";
@@ -10,6 +11,7 @@ import { Atlas } from "../components/Atlas";
 import { Gallery, Packing } from "../components/Extras";
 import { months, treks, byId, type Trek } from "../data/treks";
 import { guides } from "../data/content";
+const SanctuaryStory = lazy(() => import("../components/SanctuaryStory"));
 function Expedition() {
   const id = useQuery("trek");
   const [choice, set] = useState("");
@@ -32,6 +34,7 @@ function Expedition() {
 }
 export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
   const [selected, pick] = useState(0);
+  const walk = useRef<(day: number) => void>(null);
   if (!t)
     return (
       <section className="wrap section">
@@ -48,6 +51,8 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
         )}
       </section>
     );
+  const onWalk =
+    t.id === "annapurna" ? (day: number) => walk.current?.(day) : undefined;
   const selectedMonth = months[selected - 1];
   const related = treks
     .filter((i) => i !== t)
@@ -58,15 +63,27 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
     .slice(0, 3);
   return (
     <>
-      <TripGuide t={t} selected={selected} pick={pick} />
+      {onWalk && <SanctuaryStory trek={t} ref={walk} />}
+      <TripGuide onWalk={onWalk} t={t} selected={selected} pick={pick} />
       <div className="wrap trekBody">
         <section id="route" className="section">
           <Itinerary t={t} />
-          <Route t={t} />
+          <Route
+            highlights={onWalk ? highlights : undefined}
+            onWalk={onWalk}
+            t={t}
+          />
         </section>
         <section id="gallery">
           <Label>Life on the trail</Label>
-          <Gallery images={chapters[t.id].map((c) => c[1])} />
+          {onWalk ? (
+            <Gallery
+              images={highlights}
+              captions={t.stages.map(([place]) => place)}
+            />
+          ) : (
+            <Gallery images={chapters[t.id].map((c) => c[1])} />
+          )}
         </section>
         <section id="essentials" className="section split">
           <div>

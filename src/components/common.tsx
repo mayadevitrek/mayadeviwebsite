@@ -24,18 +24,20 @@ export function Picture({
   priority = false,
   tallCrop = false,
   story = false,
+  alt = gallery[id],
 }: {
   id: string;
   priority?: boolean;
   tallCrop?: boolean;
   story?: boolean;
+  alt?: string;
 }) {
   if (story)
     return (
       <picture>
         <img
           src={storyImage(id)}
-          alt={gallery[id]}
+          alt={alt}
           loading={priority ? "eager" : "lazy"}
         />
       </picture>
@@ -74,7 +76,7 @@ export function Picture({
       )}
       <img
         src={img(id)}
-        alt={gallery[id]}
+        alt={alt}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
       />

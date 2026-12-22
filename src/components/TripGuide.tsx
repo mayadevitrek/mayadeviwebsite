@@ -27,9 +27,11 @@ export function TripGuide({
   t,
   selected,
   pick,
+  onWalk,
 }: {
   t: Trek;
   selected: number;
+  onWalk?: (day: number) => void;
   pick: (value: number) => void;
 }) {
   const month = selected || (t.months.includes(10) ? 10 : t.months[0]);
@@ -44,6 +46,7 @@ export function TripGuide({
     <>
       <div className="tripLinks" role="navigation" aria-label="Trek sections">
         <div className="wrap">
+          {onWalk && <a href="#trail">Trail story</a>}
           <a href="#overview">Overview</a>
           <a href="#route">Route & itinerary</a>
           <a href="#gallery">Gallery</a>
@@ -82,7 +85,7 @@ export function TripGuide({
             before booking.
           </p>
           <div className="row">
-            <TrailStory trek={t} />
+            <TrailStory trek={t} onWalk={onWalk} />
             <a className="textlink" href={base + "expedition/?trek=" + t.id}>
               Virtual Expedition <Send size={15} />
             </a>

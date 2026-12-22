@@ -277,7 +277,15 @@ export function Explorer() {
     </div>
   );
 }
-export function Route({ t }: { t: Trek }) {
+export function Route({
+  t,
+  onWalk,
+  highlights,
+}: {
+  t: Trek;
+  highlights?: string[];
+  onWalk?: (day: number) => void;
+}) {
   const [index, setIndex] = useState(0),
     [playing, play] = useState(false);
   const days = t.stages,
@@ -301,7 +309,8 @@ export function Route({ t }: { t: Trek }) {
     (prev, [day], i) => (day <= index + 1 ? i : prev),
     0,
   );
-  const [chapterDay, photo] = chaptersForTrek[sceneIndex];
+  const [chapterDay, illustration] = chaptersForTrek[sceneIndex];
+  const photo = highlights?.[index] ?? illustration;
   return (
     <div className="split route">
       <div>
@@ -387,9 +396,22 @@ export function Route({ t }: { t: Trek }) {
       </div>
       <div className="dayOverview">
         <div className="stageFrame" data-scene={photo}>
-          <Picture story key={photo} id={photo} />
+          <Picture
+            story={!highlights}
+            key={photo}
+            id={photo}
+            alt={highlights ? place : undefined}
+          />
           <TrailStory
-            label={"Watch from day " + chapterDay}
+            onWalk={
+              onWalk
+                ? () => {
+                    play(false);
+                    onWalk(index);
+                  }
+                : undefined
+            }
+            label={"Watch from day " + (onWalk ? index + 1 : chapterDay)}
             trek={t}
             start={sceneIndex}
             onLaunch={() => play(false)}

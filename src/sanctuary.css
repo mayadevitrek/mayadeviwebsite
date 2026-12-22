@@ -1,0 +1,744 @@
+/* Annapurna Base Camp. Native scrolling drives one pinned scene. */
+.sanctuary {
+  --stage: max(650px, 100svh);
+  --stride: clamp(190px, 36svh, 380px);
+  --bar-height: clamp(70px, 9svh, 94px);
+  --track: clamp(108px, 15svh, 165px);
+  --walker: clamp(97px, 15svh, 166px);
+  height: calc(var(--stage) + var(--frames) * var(--stride));
+  color: #fff;
+}
+.sanctuaryView {
+  background: #0a2223;
+  position: sticky;
+  top: 0;
+  height: var(--stage);
+  overflow: hidden;
+  isolation: isolate;
+}
+body:has(.sanctuary[data-active="true"]) .stickybar {
+  display: none;
+}
+body:has(.sanctuary[data-active="true"])
+  header:not(:has([aria-expanded="true"])) {
+  background: transparent;
+}
+.sanctuaryPhoto,
+.sanctuaryPhoto:after,
+.sanctuaryPhoto:before,
+.trailPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sanctuaryPhoto {
+  z-index: -1;
+  isolation: isolate;
+}
+.trailPhoto {
+  object-fit: cover;
+  z-index: -2;
+}
+.trailPhoto + .trailPhoto {
+  animation: trailIn 0.48s ease-out;
+}
+@keyframes trailIn {
+  from {
+    opacity: 0;
+    transform: scale(1.012);
+  }
+}
+.sanctuaryPhoto:before {
+  content: "";
+  z-index: -1;
+  transition: background 0.6s;
+}
+[data-time="0"] .sanctuaryPhoto:before {
+  background: linear-gradient(120deg, #ffbf6e20, transparent 58%);
+}
+[data-time="1"] .sanctuaryPhoto:before {
+  background: #ffb55912;
+}
+[data-time="3"] .sanctuaryPhoto:before {
+  background: linear-gradient(#79383933, #ff9b3955 48%, #0b1a3b37);
+  mix-blend-mode: multiply;
+}
+[data-time="4"] .sanctuaryPhoto:before {
+  background: linear-gradient(#091f4b6e, #051b4787 70%, #07192d88);
+}
+/* Keep the lights and stars visible in photographs already taken at night. */
+[data-time="4"]
+  .sanctuaryPhoto:has(
+    .trailPhoto:last-child:is(
+        [src$="/143.webp"],
+        [src$="/208.webp"],
+        [src$="/210.webp"],
+        [src$="/211.webp"],
+        [src$="/217.webp"],
+        [src$="/491.webp"]
+      )
+  ):before {
+  opacity: 0.22;
+}
+.sanctuaryPhoto:after {
+  content: "";
+  background:
+    linear-gradient(
+      180deg,
+      #07171fb8,
+      #0b181d73 19%,
+      transparent 36%,
+      #04151249 48%,
+      #061b1b87 68%,
+      #031817ed 94%,
+      #041a18
+    ),
+    radial-gradient(ellipse 73% 54% at 8% 59%, #031518bb, transparent);
+}
+.sanctuaryTitle,
+.trailBar,
+.trailControls,
+.trailKicker,
+.trailWords > div,
+.trailWords span,
+.sanctuaryTitle button,
+.trailControls label,
+.trailControls label span,
+.trailHint,
+.trailCredit,
+.trailPart b {
+  display: flex;
+  align-items: center;
+}
+.sanctuaryTitle {
+  position: absolute;
+  inset: calc(var(--bar) + 27px) var(--gutter) auto;
+  gap: 18px;
+  justify-content: space-between;
+  text-shadow: 0 1px 8px #0009;
+}
+.sanctuaryTitle h1 {
+  font-size: clamp(23px, 2.1vw, 36px);
+  letter-spacing: -0.025em;
+}
+.sanctuaryTitle button {
+  gap: 11px;
+  min-height: 43px;
+  border-radius: 40px;
+  padding: 8px 19px;
+  background: #081e2070;
+  backdrop-filter: blur(12px);
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid #ffffff80;
+  white-space: nowrap;
+}
+.sanctuaryCaption {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(var(--bar-height) + 0.58 * var(--track) + var(--walker) + 22px);
+  text-shadow: 0 2px 24px #021619a6;
+}
+.trailKicker {
+  gap: 13px;
+  font-size: 15px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.19em;
+}
+.trailKicker svg {
+  color: #ffae6d;
+}
+.trailKicker i {
+  height: 1px;
+  width: 28px;
+  background: #ffaf74;
+}
+.trailWords {
+  animation: trailCaption 0.36s ease-out;
+}
+@keyframes trailCaption {
+  from {
+    opacity: 0.45;
+    transform: translateY(8px);
+  }
+}
+.trailWords > div {
+  margin-top: 17px;
+  gap: 24px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.trailWords h2 {
+  font-size: clamp(52px, min(7.2vw, 11svh), 130px);
+  line-height: 1;
+  letter-spacing: -0.047em;
+}
+.trailWords span {
+  gap: 8px;
+  font-size: clamp(15px, 1.35vw, 22px);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.trailWords p {
+  max-width: 52ch;
+  font-size: clamp(17px, 1.39vw, 23px);
+  margin: 0.35em 0 0;
+  line-height: 1.48;
+}
+.walkingLine {
+  position: absolute;
+  inset: auto 0 var(--bar-height);
+  height: var(--track);
+  --distance: 10%;
+  --gold: #ffad64;
+}
+.trailLine {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+.trailLine path {
+  stroke: #fffa;
+  stroke-width: 1.7;
+  fill: none;
+  stroke-dasharray: 4 6;
+  stroke-linecap: round;
+}
+.trailLine path + path {
+  stroke-width: 2.5;
+  stroke: var(--gold);
+  stroke-dasharray: none;
+  clip-path: inset(0 calc(100% - var(--distance)) 0 0);
+}
+.trailWalker {
+  position: absolute;
+  width: var(--walker);
+  height: var(--walker);
+  left: 10%;
+  top: 56%;
+  transform: translate(-50%, -94%) scaleX(var(--direction, 1));
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px #01050588);
+}
+.trailWalker:before {
+  content: "";
+  position: absolute;
+  inset: 89% 20% 1%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #000a, transparent 72%);
+}
+.trailWalker canvas,
+.trailWalker img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.trailWalker[data-ready] img,
+.trailWalker:not([data-ready]) canvas {
+  visibility: hidden;
+}
+.trailPart {
+  position: absolute;
+  top: 0;
+  width: 20%;
+  height: 100%;
+  transform: translateX(-50%);
+  color: #ffffffc9;
+}
+.trailPart span {
+  position: absolute;
+  left: 50%;
+  top: var(--point);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--paper);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px #06261e66;
+}
+.trailPart b {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  justify-content: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.trailPart[aria-pressed="true"],
+.trailPart:hover {
+  color: #ffbd80;
+}
+.trailPart[aria-pressed="true"] span {
+  background: var(--gold);
+  width: 13px;
+  height: 13px;
+  box-shadow:
+    0 0 0 5px #ff9f5333,
+    0 0 0 1px #452401;
+}
+.trailBar {
+  position: absolute;
+  bottom: 3px;
+  left: var(--gutter);
+  right: var(--gutter);
+  height: var(--bar-height);
+  justify-content: space-between;
+  border-top: 1px solid #ffffff30;
+}
+.trailControls {
+  gap: 16px;
+}
+.trailControls button,
+.photoInfo button {
+  width: 41px;
+  height: 41px;
+  border-radius: 100%;
+  border: 1px solid #ffffff6b;
+  display: grid;
+  place-items: center;
+}
+.trailControls button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.trailControls label {
+  position: relative;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.trailControls label span {
+  gap: 5px;
+}
+.trailControls i {
+  font-style: normal;
+  opacity: 0.68;
+  font-weight: 400;
+}
+.trailControls select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--pine);
+}
+.trailControls label:focus-within {
+  outline: 2px solid var(--orange);
+  outline-offset: 6px;
+}
+.trailHint,
+.trailCredit {
+  gap: 9px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.trailHint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 550;
+}
+.trailHint svg:first-child {
+  color: #ffb378;
+}
+.trailCredit {
+  opacity: 0.85;
+}
+.trailControls button:not(:disabled):hover,
+.sanctuaryTitle button:hover {
+  background: var(--paper);
+  color: var(--pine);
+}
+.trailHint:hover,
+.trailCredit:hover {
+  color: #ffb378;
+}
+.dayMeter {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: 4px;
+  height: 4px;
+}
+.dayMeter i {
+  flex: 1;
+  background: linear-gradient(
+    to right,
+    var(--orange) var(--filled),
+    #ffffff24 var(--filled)
+  );
+}
+.photoInfo {
+  margin: auto;
+  width: min(90%, 490px);
+  background: var(--paper);
+  color: var(--pine);
+  padding: 36px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.photoInfo::backdrop {
+  background: #021719b3;
+  backdrop-filter: blur(6px);
+}
+.photoInfo small {
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.photoInfo h3 {
+  margin: 24px 0 16px;
+  font-size: 32px;
+}
+.photoInfo a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.photoInfo p {
+  margin: 10px 0;
+}
+.photoInfo button {
+  float: right;
+  border-color: #15382d55;
+}
+@media (max-width: 760px) {
+  .sanctuary {
+    --stage: max(635px, 100svh);
+    --bar-height: 68px;
+    --track: 109px;
+    --walker: clamp(79px, 12svh, 109px);
+  }
+  .sanctuaryTitle {
+    inset: calc(var(--bar) + 17px) var(--gutter) auto;
+    gap: 12px;
+  }
+  .sanctuaryTitle h1 {
+    font-size: clamp(20px, 5.5vw, 28px);
+    line-height: 1.1;
+  }
+  .sanctuaryTitle button {
+    font-size: 12px;
+    padding: 7px 12px;
+    gap: 6px;
+    min-height: 40px;
+  }
+  .sanctuaryCaption {
+    bottom: calc(
+      var(--bar-height) + 0.57 * var(--track) + var(--walker) + 25px
+    );
+  }
+  .trailWords > div {
+    gap: 7px 12px;
+    margin-top: 12px;
+  }
+  .trailWords h2 {
+    font-size: clamp(39px, 10.8vw, 64px);
+    line-height: 1.01;
+  }
+  .trailWords p {
+    font-size: clamp(15px, 4vw, 18px);
+    line-height: 1.42;
+    margin-top: 12px;
+  }
+  .trailWords span {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .trailKicker {
+    font-size: 12px;
+    gap: 9px;
+  }
+  .trailKicker svg {
+    width: 18px;
+  }
+  .trailKicker i {
+    width: 20px;
+  }
+  .trailPart b {
+    font-size: clamp(10px, 2.87vw, 14px);
+    bottom: 7%;
+    max-width: 98%;
+    white-space: nowrap;
+  }
+  .trailPart b svg,
+  .trailHint svg:first-child {
+    display: none;
+  }
+  .trailControls {
+    gap: 10px;
+  }
+  .trailControls label,
+  .trailCredit {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .trailControls button {
+    width: 36px;
+    height: 36px;
+  }
+  .trailCredit span {
+    display: none;
+  }
+  .trailCredit {
+    min-width: 35px;
+    justify-content: center;
+  }
+  .trailHint {
+    position: static;
+    transform: none;
+    gap: 4px;
+    font-size: 11px;
+    max-width: 35%;
+    line-height: 1.2;
+  }
+  .trailHint svg {
+    flex-shrink: 0;
+  }
+  .sanctuaryPhoto:after {
+    background:
+      linear-gradient(
+        180deg,
+        #07171fb8,
+        #07171f62 17%,
+        transparent 32%,
+        #02181d57 42%,
+        #04161591 60%,
+        #031817eb 92%,
+        #041a18
+      ),
+      radial-gradient(ellipse 75% 47% at 6% 56%, #03151870, transparent);
+  }
+  .trailWalker {
+    filter: drop-shadow(0 1px 2px #02181588);
+  }
+  html:not(:lang(en)) .trailPart b {
+    white-space: normal;
+    font-size: 11px;
+    line-height: 1;
+  }
+}
+@media (max-width: 370px) {
+  .trailCredit span {
+    display: none;
+  }
+  .trailWords p {
+    font-size: 14px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1030px) and (max-height: 780px) {
+  .trailWords h2 {
+    font-size: clamp(36px, 4.8vw, 46px);
+  }
+  .trailWords > div {
+    gap: 8px 16px;
+  }
+  .trailWords p {
+    font-size: 16px;
+    line-height: 1.4;
+    max-width: 64ch;
+  }
+  .sanctuaryTitle {
+    top: calc(var(--bar) + 12px);
+  }
+}
+@media (max-height: 650px) {
+  .sanctuary {
+    --stage: 100svh;
+    --bar-height: 55px;
+    --track: 89px;
+    --walker: 75px;
+  }
+  .sanctuaryTitle {
+    top: calc(var(--bar) + 8px);
+  }
+  .trailWords h2 {
+    font-size: clamp(33px, 5.6vw, 44px);
+  }
+  .trailWords > div {
+    margin-top: 8px;
+  }
+  .trailWords p {
+    font-size: 14px;
+    line-height: 1.32;
+    margin-top: 8px;
+  }
+  .trailPart b {
+    font-size: 11px;
+    bottom: 5%;
+  }
+  .trailKicker {
+    font-size: 11px;
+  }
+}
+@media (max-height: 510px) {
+  .sanctuary {
+    --track: 74px;
+    --bar-height: 49px;
+    --walker: 57px;
+  }
+  .sanctuaryTitle h1,
+  .trailWords p,
+  .trailHint {
+    display: none;
+  }
+  .sanctuaryTitle {
+    justify-content: flex-end;
+  }
+  .sanctuaryCaption {
+    bottom: 133px;
+    right: 24%;
+    pointer-events: none;
+  }
+  .trailWords h2 {
+    font-size: 28px;
+  }
+  .trailKicker {
+    font-size: 10px;
+  }
+  .trailPart b {
+    font-size: 10px;
+    bottom: 1%;
+  }
+  .trailPart b svg {
+    display: none;
+  }
+  .trailControls button {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trailPhoto + .trailPhoto,
+  .trailWords {
+    animation: none;
+  }
+  .sanctuaryPhoto:before {
+    transition: none;
+  }
+}
+@media print {
+  .sanctuary,
+  .sanctuaryView {
+    height: auto;
+    color: var(--pine);
+    background: none;
+    overflow: visible;
+    position: static;
+  }
+  .sanctuaryView > *:not(.sanctuaryTitle),
+  .sanctuaryTitle button {
+    display: none;
+  }
+  .sanctuaryTitle {
+    position: static;
+    text-shadow: none;
+  }
+}
+html:has(.sanctuary) {
+  scroll-behavior: auto;
+}
+.sanctuaryView:focus {
+  outline: none;
+}
+.sanctuaryView:focus-visible .sanctuaryTitle button {
+  outline: 2px solid var(--orange);
+}
+.sanctuaryTitle h1,
+.trailWords h2 {
+  text-wrap: balance;
+}
+.trailWords h2 {
+  max-width: 100%;
+}
+body:has(.photoInfo[open]) {
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .trailPhoto[src$="/215.webp"] {
+    object-position: 16% center;
+  }
+  .trailPhoto[src$="/143.webp"] {
+    object-position: 22% center;
+  }
+}
+@media (max-width: 360px) {
+  .trailControls {
+    gap: 6px;
+  }
+  .trailHint {
+    max-width: 28%;
+  }
+}
+@media (max-height: 710px) and (max-width: 760px) {
+  .trailWords h2 {
+    font-size: clamp(30px, 8.6vw, 40px);
+  }
+  .sanctuaryCaption {
+    bottom: calc(
+      var(--bar-height) + 0.55 * var(--track) + var(--walker) + 18px
+    );
+  }
+}
+@media (max-height: 510px) {
+  .sanctuaryCaption {
+    bottom: 133px;
+  }
+  .trailWords h2 {
+    font-size: 28px;
+  }
+}
+@media (scripting: none) {
+  .sanctuary {
+    height: auto;
+  }
+  .trailBar,
+  .walkingLine,
+  .dayMeter,
+  .sanctuaryTitle button {
+    display: none;
+  }
+  .sanctuaryCaption {
+    bottom: 12%;
+  }
+  body:has(.sanctuary[data-active="true"]) header {
+    background: var(--pine);
+  }
+}
+@media (min-height: 511px) and (max-height: 560px) {
+  .sanctuary {
+    --walker: 60px;
+    --track: 80px;
+  }
+  .sanctuaryTitle h1 {
+    font-size: 17px;
+  }
+  .trailWords h2 {
+    font-size: 27px;
+  }
+  .trailWords > div {
+    gap: 4px 12px;
+  }
+}
+@media (min-height: 651px) and (max-height: 715px) and (min-width: 1031px) {
+  .trailWords > div {
+    gap: 8px 18px;
+  }
+  .trailWords h2 {
+    font-size: min(6vw, 9svh);
+  }
+}
