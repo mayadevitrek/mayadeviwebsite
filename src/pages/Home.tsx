@@ -1,3 +1,4 @@
+import { HomeCompany } from "../components/HomeCompany";
 import { TrailDay } from "../components/TrailDay";
 import QuickSearch from "../components/QuickSearch";
 import { WhatsApp } from "../components/WhatsApp";
@@ -186,6 +187,7 @@ export default function Home() {
         </div>
       </section>
       <End />
+      <HomeCompany />
     </>
   );
 }

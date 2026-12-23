@@ -45,6 +45,7 @@ jobs:
           for attempt in {1..10}; do
             if curl --fail --silent --show-error --max-time 15 "$site/" -o "$RUNNER_TEMP/home.html" &&
                grep -Fq 'Beyond the Ordinary.' "$RUNNER_TEMP/home.html" &&
+               grep -zEq 'class="ending".*id="why-us".*id="about-us".*<footer>' "$RUNNER_TEMP/home.html" &&
                grep -Fq 'https://wa.me/9779849380594?text=' "$RUNNER_TEMP/home.html" &&
                grep -Fq 'Walk the trail' "$RUNNER_TEMP/home.html" &&
                grep -Fq 'Search journeys' "$RUNNER_TEMP/home.html" &&

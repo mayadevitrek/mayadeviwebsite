@@ -691,3 +691,49 @@ test("the Annapurna walk works without WebGL, and other treks keep their origina
   await expect(page.locator("#trail")).toHaveCount(0);
   await expect(page.locator("h1")).toHaveText("Everest Base Camp Trek");
 });
+
+test("the company sections follow the original homepage and translate with it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  const why = page.locator("#why-us");
+  const about = page.locator("#about-us");
+  await expect(
+    page.locator("main > .ending + #why-us + #about-us:last-child"),
+  ).toHaveCount(1);
+  await expect(why.locator("h2")).toHaveText("Why us?");
+  await expect(about.locator("h2")).toHaveText("About Us");
+  checkDraft(
+    (await why
+      .getByRole("link", { name: "Ask on WhatsApp" })
+      .getAttribute("href"))!,
+    ["route and season"],
+  );
+  await expect(
+    why.getByRole("link", { name: "Find Your Perfect Trek" }),
+  ).toHaveAttribute("href", /\/finder\/$/);
+  await expect(
+    why.getByRole("link", { name: "Safety & Preparation" }),
+  ).toHaveAttribute("href", /\/safety\/$/);
+  const content = page.locator(
+    "#why-us :is(h2, h3, p, a), #about-us :is(h2, p, .btn)",
+  );
+  const english = await content.allTextContents();
+  for (const code of ["fr", "zh", "th", "es", "ja", "ko", "de"]) {
+    const dictionary = JSON.parse(
+      readFileSync("src/locales/" + code + ".json", "utf8"),
+    );
+    await page.locator(".languageToggle").click();
+    await page.locator("#languages [lang=" + code + "]").click();
+    await expect(content).toHaveText(
+      english.map((key) => dictionary[key.trim()]),
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+  }
+  await about.locator(".btn").click();
+  await expect(page).toHaveURL(/\/about\/$/);
+});
