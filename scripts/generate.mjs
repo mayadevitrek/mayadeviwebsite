@@ -3,6 +3,7 @@ import { render, page, paths } from "../.ssr/render.js";
 const origin = process.env.SITE_ORIGIN || "https://mayadevitrek.github.io";
 const base = process.env.SITE_BASE || "/mayadeviwebsite/";
 const site = origin + base;
+const production = site === "https://www.mayadevitrek.com/";
 const template = await readFile("dist/index.html", "utf8");
 const urls = [];
 for (const path of paths) {
@@ -41,7 +42,9 @@ for (const path of paths) {
       image: photo,
       url,
     });
-  const meta = `<meta name="robots" content="noindex,nofollow">
+  const robots =
+    production && path !== "404" ? "index,follow" : "noindex,nofollow";
+  const meta = `<meta name="robots" content="${robots}">
  <meta name="description" content="${description}">
  <link rel="canonical" href="${url}">
  <meta property="og:title" content="${full}">

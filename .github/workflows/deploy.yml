@@ -1,4 +1,4 @@
-name: Publish test site
+name: Publish Maya Devi Trekking
 on:
   push:
     branches: [main]
@@ -24,24 +24,36 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Select build paths for the configured Pages domain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          domain=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.cname // "preview"')
+          case "$domain" in
+            preview)
+              echo 'SITE_BASE=/mayadeviwebsite/' >> "$GITHUB_ENV"
+              echo 'SITE_ORIGIN=https://mayadevitrek.github.io' >> "$GITHUB_ENV"
+              echo 'ROBOTS=noindex,nofollow' >> "$GITHUB_ENV"
+              ;;
+            www.mayadevitrek.com)
+              echo 'SITE_BASE=/' >> "$GITHUB_ENV"
+              echo 'SITE_ORIGIN=https://www.mayadevitrek.com' >> "$GITHUB_ENV"
+              echo 'ROBOTS=index,follow' >> "$GITHUB_ENV"
+              ;;
+            *) echo "::error::Unexpected Pages domain"; exit 1 ;;
+          esac
       - run: npm ci
       - run: npm run lint && npm test && npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-      - name: Check preview address
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/pages" | jq -e '
-            (.cname == null) and
-            (.html_url | test("^https?://mayadevitrek[.]github[.]io/mayadeviwebsite/$"; "i"))'
       - uses: actions/deploy-pages@v4
         id: deployment
       - name: Verify GitHub Pages over HTTPS
         run: |
           set -euo pipefail
-          site=https://mayadevitrek.github.io/mayadeviwebsite
+          site="$SITE_ORIGIN${SITE_BASE%/}"
           for attempt in {1..10}; do
             if curl --fail --silent --show-error --max-time 15 "$site/" -o "$RUNNER_TEMP/home.html" &&
                grep -Fq 'Beyond the Ordinary.' "$RUNNER_TEMP/home.html" &&
@@ -57,7 +69,7 @@ jobs:
                cmp -s public/terrain/everest.bin "$RUNNER_TEMP/everest.bin" &&
                curl --fail --silent --show-error --max-time 15 "$site/explorer/" -o "$RUNNER_TEMP/explorer.html" &&
                grep -Fq 'NASA SRTM' "$RUNNER_TEMP/explorer.html" &&
-               grep -Fq 'noindex' "$RUNNER_TEMP/home.html" &&
+               grep -Fq "<meta name=\"robots\" content=\"$ROBOTS\">" "$RUNNER_TEMP/home.html" &&
                curl --fail --silent --show-error --max-time 15 "$site/treks/everest/" -o "$RUNNER_TEMP/trek.html" &&
                grep -Fq 'Everest Base Camp Trek' "$RUNNER_TEMP/trek.html" &&
                curl --fail --silent --show-error --max-time 15 "$site/treks/annapurna/" -o "$RUNNER_TEMP/base-camp.html" &&
@@ -72,7 +84,7 @@ jobs:
                grep -Fq 'class="clouds"' "$RUNNER_TEMP/home.html" &&
                curl --fail --silent --show-error --max-time 15 "$site/images/sunlit.webp" -o "$RUNNER_TEMP/sunlit.webp" &&
                cmp -s public/images/sunlit.webp "$RUNNER_TEMP/sunlit.webp"; then
-              echo "Verified the Annapurna Base Camp story, first photograph and credits, homepage, search, WhatsApp, noindex, Everest trek, hero, clouds, languages, story art and elevation data."
+              echo "Verified the Annapurna Base Camp story, first photograph and credits, homepage, search, WhatsApp, indexing policy, Everest trek, hero, clouds, languages, story art and elevation data."
               exit 0
             fi
             sleep 8

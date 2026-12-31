@@ -11,9 +11,9 @@ Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Open the dev server's pri
 - `npm run preview` serves the production build. Use `npx playwright install chromium` or point CHROMIUM at an installed executable before `npm run e2e`. The browser tests expect the default repository path and start a preview server if necessary.
 - Lighthouse mobile example after starting the preview server — `npx lighthouse http://localhost:4173/mayadeviwebsite/ --chrome-flags="--headless" --output=html --output-path=report.html`. See PROGRESS.md for measurements.
 
-## Publishing the test site
+## Publishing with GitHub Pages
 
-In GitHub Pages settings select GitHub Actions and keep Custom domain empty. Push main or run Publish test site manually. The workflow uses Node 24, the lockfile, lint, unit tests and both builds. It checks the Pages URL and absence of a custom domain before deploying dist with the short-lived GitHub token. No DNS change or CNAME file is needed. A public noindex test site is still publicly accessible.
+Use GitHub Actions as the source. On a push to main or a manual run, Publish Maya Devi Trekking reads the Pages custom domain. With no custom domain it builds the noindex preview at /mayadeviwebsite/. With www.mayadevitrek.com it builds from the domain root and enables indexing except on the 404 page. Unexpected domains stop deployment. Run the workflow again after changing the Pages domain. The workflow leaves DNS untouched.
 
 ## Updating content
 
@@ -52,5 +52,5 @@ The rows in `src/data/photographs.ts` follow the same order. The gallery and rou
 
 1. Get explicit production approval. Reconcile every itinerary and business record against company sources. Approve imagery, branding, permissions, insurance, safety text, support workflow and legal policies.
 2. Test on physical devices, with assistive technology and on slow connections. Verify planner delivery if enabled, redirects from existing URLs, external links, structured data, accessibility and performance.
-3. For a separately authorized root build set SITE_ORIGIN=https://www.mayadevitrek.com and SITE_BASE=/ together. Keep the preview workflow isolated. Update the robots meta in scripts/generate.mjs only for production, keep 404 excluded and check canonical, sitemap, sharing and robots paths. On GitHub project sites the host root controls robots.txt, so each page also has a noindex meta tag.
+3. Test the root build with `SITE_ORIGIN=https://www.mayadevitrek.com SITE_BASE=/ npm run build`. Check canonical links, the sitemap, sharing images and HTTPS before directing traffic to the new site.
 4. Arrange HTTPS, DNS and rollback separately with the domain owner. Re-run QA against the intended origin before indexing.
