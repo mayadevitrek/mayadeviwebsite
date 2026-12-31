@@ -55,9 +55,8 @@ export function Scene({
   const [scale, exaggerate] = useState(1.6);
   const [expanded, expand] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => show(entry.isIntersecting),
-      { rootMargin: "140px" },
+    const observer = new IntersectionObserver(([entry]) =>
+      show(entry.isIntersecting),
     );
     observer.observe(el.current!);
     return () => observer.disconnect();
@@ -88,7 +87,14 @@ export function Scene({
     zoomTo(0);
   }
   const view = { t, index, select, reset, zoom };
-  const diagram = <Diagram {...view} zoom={Math.max(0, zoom)} />;
+  const diagram = (
+    <Diagram
+      {...view}
+      visible={visible}
+      expanded={expanded}
+      zoom={Math.max(0, zoom)}
+    />
+  );
   const [name, m] = t.stages[index];
   const [lon, lat] = places[name];
   return (
@@ -399,7 +405,11 @@ export function Route({
           <Picture
             story={!highlights}
             key={photo}
-            id={photo}
+            id={
+              highlights
+                ? photo.replace("sanctuary/", "sanctuary/compact/")
+                : photo
+            }
             alt={highlights ? place : undefined}
           />
           <TrailStory

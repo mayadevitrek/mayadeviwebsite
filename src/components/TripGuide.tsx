@@ -6,6 +6,7 @@ import {
   Footprints,
   Clock3,
   Printer,
+  Play,
   MapPin,
   Route as Path,
   Send,
@@ -85,7 +86,16 @@ export function TripGuide({
             before booking.
           </p>
           <div className="row">
-            <TrailStory trek={t} onWalk={onWalk} />
+            {onWalk ? (
+              <a href="#trail" className="storyLaunch">
+                <span>
+                  <Play size={13} fill="currentColor" />
+                </span>
+                Walk the trail
+              </a>
+            ) : (
+              <TrailStory trek={t} />
+            )}
             <a className="textlink" href={base + "expedition/?trek=" + t.id}>
               Virtual Expedition <Send size={15} />
             </a>

@@ -81,13 +81,6 @@ function Viewer({
   const [day, image, title, copy] = scenes[step];
   const [village, meters] = trek.stages[day - 1];
   const last = step === scenes.length - 1;
-  useEffect(() => {
-    if (last) return;
-    const next = new Image();
-    next.fetchPriority = "low";
-    next.src = storyImage(scenes[step + 1][1]);
-    next.decode().catch(() => {});
-  }, [scenes, step, last]);
   function select(i: number) {
     go(i);
     elapsed.current = 0;

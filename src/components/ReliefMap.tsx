@@ -77,7 +77,7 @@ export function Pins({
   );
 }
 
-export function Diagram(view: View) {
+export function Diagram(view: View & { visible: boolean; expanded: boolean }) {
   const { t, index, zoom, reset } = view;
   const { id, width, depth } = sheet(t);
   const el = useRef<HTMLDivElement>(null);
@@ -141,19 +141,27 @@ export function Diagram(view: View) {
         drag.current = null;
       }}
     >
-      <img
-        className="reliefTexture"
-        alt=""
-        draggable="false"
-        loading="lazy"
-        src={base + "terrain/" + id + ".webp"}
-        style={{
-          left: left + "%",
-          top: top + "%",
-          width: w + "%",
-          height: h + "%",
-        }}
-      />
+      {view.visible && (
+        <img
+          className="reliefTexture"
+          alt=""
+          draggable="false"
+          loading="lazy"
+          src={
+            base +
+            "terrain/" +
+            (zoom || view.expanded ? "" : "compact/") +
+            id +
+            ".webp"
+          }
+          style={{
+            left: left + "%",
+            top: top + "%",
+            width: w + "%",
+            height: h + "%",
+          }}
+        />
+      )}
       <Pins
         view={view}
         positions={points.map(([x, y]) => [left + x * w, top + y * h])}

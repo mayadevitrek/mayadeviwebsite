@@ -360,8 +360,8 @@ function Catalog({ saved }: { saved: boolean }) {
         <Atlas list={results} />
       ) : (
         <div className={mode === "Grid" ? "cards" : "list"}>
-          {results.map((t, i) => (
-            <Card t={t} key={t.id} compare priority={i === 0} />
+          {results.map((t) => (
+            <Card t={t} key={t.id} compare />
           ))}
         </div>
       )}

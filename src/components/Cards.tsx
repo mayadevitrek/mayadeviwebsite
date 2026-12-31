@@ -24,21 +24,13 @@ export function Save({ t }: { t: Trek }) {
     </button>
   );
 }
-export function Card({
-  t,
-  compare = false,
-  priority = false,
-}: {
-  t: Trek;
-  compare?: boolean;
-  priority?: boolean;
-}) {
+export function Card({ t, compare = false }: { t: Trek; compare?: boolean }) {
   const list = useList("compare"),
     picked = list.items.includes(t.id);
   return (
     <article className="trek">
       <a className="cover" href={base + url(t)}>
-        <Picture id={t.id} priority={priority} />
+        <Picture id={t.id} />
       </a>
       <Save t={t} />
       <div className="cardcopy">

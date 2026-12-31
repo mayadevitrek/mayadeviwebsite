@@ -101,7 +101,7 @@ export function HomeCompany() {
         <div className="wrap">
           <figure>
             <Picture
-              id="sanctuary/46"
+              id="sanctuary/compact/46"
               alt="Trekkers gathered on a lodge terrace beneath the mountains in Chhomrong"
             />
             <figcaption>

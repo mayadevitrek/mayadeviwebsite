@@ -86,6 +86,8 @@ test("catalog, filters, comparison, saved treks and map", async ({ page }) => {
 test("3D playback and controls", async ({ page }) => {
   await page.goto("expedition/");
   await page.locator(".scene").scrollIntoViewIfNeeded();
+  if (await page.evaluate(() => navigator.hardwareConcurrency < 4))
+    await page.getByRole("button", { name: "3D terrain" }).click();
   await expect(page.locator(".scene canvas")).toBeVisible({ timeout: 15000 });
   await page.getByText("Play route").click();
   await expect(page.locator(".route h3")).toContainText("Day 2", {
@@ -736,4 +738,72 @@ test("the company sections follow the original homepage and translate with it", 
   }
   await about.locator(".btn").click();
   await expect(page).toHaveURL(/\/about\/$/);
+});
+
+for (const width of [390, 1440]) {
+  test(`images follow scrolling and slide selection at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const requests: string[] = [];
+    page.on("request", (req) => requests.push(new URL(req.url()).pathname));
+    const requested = (suffix: string) =>
+      requests.some((path) => path.endsWith(suffix));
+    await page.goto("./", { waitUntil: "networkidle" });
+    expect(
+      requested(width === 390 ? "/mobile/dawn-portrait.avif" : "/dawn.avif"),
+    ).toBe(true);
+    expect(requested("/annapurna-wide.avif")).toBe(false);
+    expect(requested("/annapurna.avif")).toBe(false);
+    expect(requests.some((path) => path.includes("/terrain/"))).toBe(false);
+    await page.getByLabel("Next landscape").click();
+    await expect.poll(() => requested("/annapurna-wide.avif")).toBe(true);
+    expect(requested("/gokyo-wide.avif")).toBe(false);
+    await page.getByLabel("Previous landscape").click();
+    await page.locator(".hero .storyLaunch").click();
+    await expect.poll(() => requested("/stories/bridge.webp")).toBe(true);
+    expect(requested("/stories/namche.webp")).toBe(false);
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => requested("/stories/namche.webp")).toBe(true);
+    await page.keyboard.press("Escape");
+    await page.locator("#featured .cover").first().scrollIntoViewIfNeeded();
+    await expect.poll(() => requested("/annapurna.avif")).toBe(true);
+    expect(requests.some((path) => path.includes("/terrain/"))).toBe(false);
+  });
+}
+
+test("Annapurna loads only selected trail scenes and visible gallery photos", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const files = new Set<string>();
+  page.on("request", (req) => {
+    const path = new URL(req.url()).pathname;
+    if (path.includes("/sanctuary/")) files.add(path.split("/sanctuary/")[1]);
+  });
+  await page.goto("treks/annapurna/", { waitUntil: "networkidle" });
+  expect(files.size).toBe(0);
+  await page.locator("#overview").getByText("Walk the trail").click();
+  await expect(page.locator(".trailPhoto").last()).toHaveAttribute(
+    "src",
+    /compact\/215\.webp/,
+  );
+  expect(files.has("compact/289.webp")).toBe(false);
+  await page.locator("#trail").getByLabel("Next scene").click();
+  await expect(page.locator(".trailPhoto").last()).toHaveAttribute(
+    "src",
+    /compact\/289\.webp/,
+  );
+  expect(files.has("compact/24.webp")).toBe(false);
+  await page.locator(".sanctuaryTitle").getByText("Gallery").click();
+  const gallery = page.locator("#gallery .gallery");
+  await expect(gallery.locator("img").first()).toBeVisible();
+  expect(files.has("compact/143.webp")).toBe(false);
+  await gallery.locator("figure").last().scrollIntoViewIfNeeded();
+  await expect.poll(() => files.has("compact/143.webp")).toBe(true);
+  expect(files.has("143.webp")).toBe(false);
+  await gallery.locator("figure button").last().click();
+  await expect.poll(() => files.has("143.webp")).toBe(true);
 });

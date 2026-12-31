@@ -117,6 +117,7 @@ test("Annapurna Base Camp has five credited photographs per itinerary day", asyn
     for (const value of [title, author, license, terms, source])
       assert.ok(value && credits.includes(value));
     const data = readFileSync(folder + id + ".webp");
+    assert.ok(existsSync(folder + "compact/" + id + ".webp"));
     assert.equal(data.toString("ascii", 8, 12), "WEBP");
     assert.equal(data.toString("ascii", 12, 16), "VP8 ");
     assert.ok((data.readUInt16LE(26) & 0x3fff) >= 1600);
@@ -136,5 +137,17 @@ test("Annapurna Base Camp has five credited photographs per itinerary day", asyn
       ...sanctuary.flat().map((m) => m[2]),
     ])
       assert.ok(messages[word]?.trim(), language + " missing " + word);
+  }
+});
+
+test("optimized artwork and terrain are available", () => {
+  for (const id of Object.keys(gallery)) {
+    assert.equal(
+      readFileSync("public/images/" + id + ".avif").toString("ascii", 4, 12),
+      "ftypavif",
+    );
+  }
+  for (const t of treks) {
+    assert.ok(existsSync("public/terrain/compact/" + sheet(t).id + ".webp"));
   }
 });

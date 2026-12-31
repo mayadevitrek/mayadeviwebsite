@@ -1,7 +1,7 @@
 import bounds from "../data/bounds.json";
 import outline from "../data/nepal.json";
 import { useState, useEffect, useRef } from "react";
-import { Action, base } from "./common";
+import { Action, base, useViewed } from "./common";
 import { url, altitude, type Trek, treks } from "../data/treks";
 // Match the Web Mercator projection of the national relief raster.
 const [west, south, east, north] = bounds.nepal;
@@ -17,8 +17,10 @@ export function Atlas({ list }: { list: Trek[] }) {
   const current = list.find((t) => t.id === id) || list[0];
   const el = useRef<HTMLDivElement>(null);
   const [fallback, set] = useState(false);
+  const viewed = useViewed(el);
   const key = list.map((t) => t.id).join();
   useEffect(() => {
+    if (!viewed) return;
     let disposed = false;
     let cleanup: () => void;
     import("./offlineMap")
@@ -31,7 +33,7 @@ export function Atlas({ list }: { list: Trek[] }) {
       disposed = true;
       cleanup?.();
     };
-  }, [key]);
+  }, [key, viewed]);
   return (
     <div className="split">
       {fallback ? (

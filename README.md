@@ -46,7 +46,13 @@ The rows in `src/data/photographs.ts` follow the same order. The gallery and rou
 
 - src/data/chapters.ts ties each scene to a day number in the sample itinerary. Each asset needs a caption in src/data/content.ts and a matching WebP. The story player uses public/images/stories for full-screen illustrations and reuses the two wide cover scenes. Review the day numbers, notes and waypoints together when changing an itinerary. The illustrated journey can be stepped through, played with optional synthesized sound, or launched from an itinerary. Reduced motion starts it paused.
 - A comparison link uses the repository path followed by `compare/?trips=everest,gokyo`. It accepts up to three known trek IDs. Editing a shared link leaves the recipient’s own browser shortlist in place. The comparison calendar highlights overlapping typical months. These are planning estimates and do not indicate seat availability.
-- The site includes compact AVIF versions for mobile and two static Newsreader display faces. The committed files are sufficient for a normal build. To regenerate them from the WebP originals and the installed font package, run `bash scripts/media.sh` with FFmpeg including libaom-av1 and Python FontTools with Brotli support. Keep public/licenses with the release. Check the homepage cover in the deployment workflow if you rename a file.
+- The site includes AVIF covers and cards with WebP fallbacks, compact mobile cloud textures, smaller terrain maps for the default view, 1080px trail photos and two static Newsreader display faces. The committed files are sufficient for a normal build. To regenerate them from the WebP originals and the installed font package, run `bash scripts/media.sh` with FFmpeg including libaom-av1 and Python FontTools with Brotli support. Keep public/licenses with the release. Check the homepage cover in the deployment workflow if you rename a file.
+
+## Loading media
+
+The opening cover loads immediately. Other pictures enter the page as their frames become visible, including photos in horizontal galleries. Keep the frame sizes defined in CSS so the browser can detect visibility before downloading the image. Trail viewers request the selected scene without fetching the next one. The full-size gallery photo loads on enlargement.
+
+Run `npm run e2e -- --grep "images follow|Annapurna loads"` to check image requests at phone and desktop widths. When changing the gallery, update the asset list in `scripts/media.sh` and keep matching AVIF and fallback files. The Pages workflow pairs each upload with its own run attempt so retries select the correct artifact.
 
 ## Production checklist
 

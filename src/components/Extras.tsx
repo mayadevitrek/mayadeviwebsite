@@ -190,7 +190,10 @@ export function Gallery({
                 viewer.current?.showModal();
               }}
             >
-              <Picture id={id} alt={caption(i)} />
+              <Picture
+                id={id.replace("sanctuary/", "sanctuary/compact/")}
+                alt={caption(i)}
+              />
               <Expand size={22} />
             </button>
             <figcaption>{caption(i)}</figcaption>

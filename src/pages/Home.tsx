@@ -34,48 +34,45 @@ export default function Home() {
   useEffect(() => {
     let revert: (() => void) | undefined;
     const el = journey.current!;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (
-          entry.isIntersecting &&
-          !matchMedia("(prefers-reduced-motion: reduce)").matches
-        ) {
-          observer.disconnect();
-          Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
-            ([{ gsap }, { ScrollTrigger }]) => {
-              if (!el.isConnected) return;
-              gsap.registerPlugin(ScrollTrigger);
-              const context = gsap.context(() => {
-                gsap.fromTo(
-                  "img",
-                  { scale: 1.18 },
-                  {
-                    scale: 1,
-                    scrollTrigger: {
-                      trigger: el,
-                      start: "top bottom",
-                      end: "bottom top",
-                      scrub: true,
-                    },
-                  },
-                );
-                gsap.from("h2", {
-                  y: 24,
+    const observer = new IntersectionObserver(([entry]) => {
+      if (
+        entry.isIntersecting &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        observer.disconnect();
+        Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+          ([{ gsap }, { ScrollTrigger }]) => {
+            if (!el.isConnected) return;
+            gsap.registerPlugin(ScrollTrigger);
+            const context = gsap.context(() => {
+              gsap.fromTo(
+                "img",
+                { scale: 1.18 },
+                {
+                  scale: 1,
                   scrollTrigger: {
                     trigger: el,
                     start: "top bottom",
-                    end: "center center",
+                    end: "bottom top",
                     scrub: true,
                   },
-                });
-              }, el);
-              revert = () => context.revert();
-            },
-          );
-        }
-      },
-      { rootMargin: "100px" },
-    );
+                },
+              );
+              gsap.from("h2", {
+                y: 24,
+                scrollTrigger: {
+                  trigger: el,
+                  start: "top bottom",
+                  end: "center center",
+                  scrub: true,
+                },
+              });
+            }, el);
+            revert = () => context.revert();
+          },
+        );
+      }
+    });
     observer.observe(el);
     return () => {
       observer.disconnect();

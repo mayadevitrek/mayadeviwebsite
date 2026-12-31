@@ -164,6 +164,14 @@ body:has(.walk[open]) .clouds > div::before {
   }
 }
 @media (max-width: 760px) {
+  .highWind,
+  .sunCloud {
+    --bank: url("/images/mobile/sunlit.webp");
+  }
+  .lowCloud,
+  .veil {
+    --bank: url("/images/mobile/valley.webp");
+  }
   .landscape[data-scene="annapurna-wide"] {
     --focus-x: 88%;
   }

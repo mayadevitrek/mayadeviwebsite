@@ -1,4 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  type RefObject,
+  type ReactNode,
+} from "react";
 import { ArrowUpRight } from "lucide-react";
 import { gallery } from "../data/content";
 export const base = import.meta.env.BASE_URL;
@@ -19,6 +25,26 @@ const mobileImages = new Set([
   "mustang",
   "gokyo",
 ]);
+// Native lazy loading can fetch several screens ahead, including hidden slides.
+export function useViewed(
+  ref: RefObject<HTMLElement | null>,
+  priority = false,
+) {
+  const [viewed, setViewed] = useState(false);
+  useEffect(() => {
+    if (priority || viewed || !ref.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setViewed(true);
+      }
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [ref, priority, viewed]);
+  return priority || viewed;
+}
+
 export function Picture({
   id,
   priority = false,
@@ -32,14 +58,24 @@ export function Picture({
   story?: boolean;
   alt?: string;
 }) {
+  const ref = useRef<HTMLPictureElement>(null);
+  const viewed = useViewed(ref, priority);
+  if (!viewed)
+    return (
+      <picture ref={ref}>
+        <noscript>
+          <img
+            src={story ? storyImage(id) : img(id)}
+            loading="lazy"
+            alt={alt}
+          />
+        </noscript>
+      </picture>
+    );
   if (story)
     return (
       <picture>
-        <img
-          src={storyImage(id)}
-          alt={alt}
-          loading={priority ? "eager" : "lazy"}
-        />
+        <img src={storyImage(id)} alt={alt} decoding="async" />
       </picture>
     );
   return (
@@ -74,10 +110,13 @@ export function Picture({
           <source media="(max-width: 740px)" srcSet={img("hero-small")} />
         </>
       )}
+      {gallery[id] && (
+        <source type="image/avif" srcSet={base + "images/" + id + ".avif"} />
+      )}
       <img
         src={img(id)}
         alt={alt}
-        loading={priority ? "eager" : "lazy"}
+        decoding="async"
         fetchPriority={priority ? "high" : "auto"}
       />
     </picture>

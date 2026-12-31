@@ -36,7 +36,6 @@ const last = count - 1;
 const number = (n: number) => String(n).padStart(2, "0");
 const limit = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, n));
-const photoUrl = (id: number) => base + "images/sanctuary/" + id + ".webp";
 
 // One trail segment per time of day. Both the SVG and the walker sample this
 // curve, so the boots meet the same path at every screen width.
@@ -77,7 +76,7 @@ export default function SanctuaryStory({
   ref: Ref<(day: number) => void>;
 }) {
   const [scene, change] = useState(0);
-  const [nearTrail, setNearTrail] = useState(false);
+  const [inView, setInView] = useState(false);
   const day = Math.floor(scene / slots),
     part = scene % slots;
   const { height: pathHeight, curve } = paths[day];
@@ -91,8 +90,10 @@ export default function SanctuaryStory({
   const rail = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const credit = useRef<HTMLDialogElement>(null);
-  const [layers, setLayers] = useState([photo]);
-  const loaded = layers[layers.length - 1];
+  const [compact, setCompact] = useState(false);
+  const photoRoot = base + "images/sanctuary/" + (compact ? "compact/" : "");
+  const [layers, setLayers] = useState<number[]>([]);
+  const loaded = layers.at(-1) ?? photo;
   const info = photos[loaded];
   const position = useRef(0);
   useImperativeHandle(
@@ -211,31 +212,30 @@ export default function SanctuaryStory({
     window.addEventListener("keydown", key);
     window.addEventListener("hashchange", jump);
     reduce.addEventListener("change", update);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        setNearTrail(true);
-        if (reduce.matches) return;
-        if (
-          !canvas.current?.getContext("webgl2", {
-            alpha: true,
-            antialias: true,
-          })
-        )
-          return;
-        import("./hiker")
-          .then(({ makeHiker }) => {
-            if (stopped) return;
-            model = makeHiker(canvas.current!);
-            wake();
-          })
-          .catch(() => {
-            /* The prerendered walker remains visible. */
-          });
-      },
-      { rootMargin: "600px 0px" },
-    );
+    let started = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting);
+      if (!entry.isIntersecting || started) return;
+      started = true;
+      setCompact(matchMedia("(max-width: 760px)").matches);
+      if (reduce.matches) return;
+      if (
+        !canvas.current?.getContext("webgl2", {
+          alpha: true,
+          antialias: true,
+        })
+      )
+        return;
+      import("./hiker")
+        .then(({ makeHiker }) => {
+          if (stopped) return;
+          model = makeHiker(canvas.current!);
+          wake();
+        })
+        .catch(() => {
+          /* The prerendered walker remains visible. */
+        });
+    });
     observer.observe(area);
     return () => {
       stopped = true;
@@ -250,35 +250,30 @@ export default function SanctuaryStory({
     };
   }, []);
   useEffect(() => {
-    if (!nearTrail) return;
+    if (!inView || (loaded === photo && layers.length)) return;
+    // Skip intermediate frames during fast scrolling. Keep the old layer
+    // visible until the selected photograph is ready to crossfade.
     let current = true;
-    const image = new Image();
-    // Preserve the preceding photo until the next has decoded, then crossfade.
-    function show() {
-      setLayers((images) =>
-        images.at(-1) === photo ? images : [images[images.length - 1], photo],
-      );
-    }
-    image.src = photoUrl(photo);
-    image
-      .decode()
-      .then(() => {
-        if (!current) return;
-        show();
-        const next = frames.flat()[scene + 1];
-        if (next) {
-          const preload = new Image();
-          preload.fetchPriority = "low";
-          preload.src = photoUrl(next);
-        }
-      })
-      .catch(() => {
-        if (current) show();
-      });
+    const timer = window.setTimeout(
+      () => {
+        const image = new Image();
+        image.src = photoRoot + photo + ".webp";
+        image
+          .decode()
+          .then(() => {
+            if (current) setLayers((images) => [...images.slice(-1), photo]);
+          })
+          .catch(() => {
+            // Keep the last decoded photograph on network errors.
+          });
+      },
+      layers.length ? 75 : 0,
+    );
     return () => {
       current = false;
+      clearTimeout(timer);
     };
-  }, [nearTrail, scene, photo]);
+  }, [inView, photoRoot, photo, loaded, layers.length]);
   return (
     <section
       ref={container}
@@ -299,7 +294,7 @@ export default function SanctuaryStory({
             <img
               className="trailPhoto"
               key={id}
-              src={photoUrl(id)}
+              src={photoRoot + id + ".webp"}
               loading="lazy"
               aria-hidden={id !== loaded}
               alt={id === loaded ? photos[id].title : ""}
@@ -347,11 +342,13 @@ export default function SanctuaryStory({
             <path d={curve} vectorEffect="non-scaling-stroke" />
           </svg>
           <div ref={actor} className="trailWalker" aria-hidden="true">
-            <img
-              src={base + "images/sanctuary/hiker.webp"}
-              loading="lazy"
-              alt=""
-            />
+            {inView && (
+              <img
+                src={base + "images/sanctuary/hiker.webp"}
+                loading="lazy"
+                alt=""
+              />
+            )}
             <canvas width="320" height="320" ref={canvas} />
           </div>
           {periods.map((label, i) => {
