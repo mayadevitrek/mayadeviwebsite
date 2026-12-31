@@ -1,0 +1,18 @@
+name: Check public domain routing
+on:
+  workflow_dispatch:
+  push:
+    branches: [domain-readiness]
+permissions: {}
+jobs:
+  routing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check web records for mayadevitrek.com
+        run: |
+          for host in mayadevitrek.com www.mayadevitrek.com; do
+            for type in NS CNAME A AAAA CAA; do
+              echo "::notice::$host $type $(dig +short "$host" "$type" | paste -sd ' ')"
+            done
+            echo "::notice::$host HTTPS $(curl -sS --max-time 12 -o /dev/null -w '%{http_code}' "https://$host/")"
+          done
