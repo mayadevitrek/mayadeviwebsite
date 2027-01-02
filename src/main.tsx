@@ -1,3 +1,4 @@
+import "./clouds.css";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { locale, chooseLanguage, preferredLanguage, translate } from "./i18n";
 import App, { paths, page } from "./App";
@@ -25,7 +26,7 @@ async function start() {
 void start();
 import "./travel.css";
 import "./expedition.css";
-import "./clouds.css";
+
 import "./languages.css";
 import "./relief.css";
 import "./sanctuary.css";

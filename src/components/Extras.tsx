@@ -128,7 +128,7 @@ export function Packing({ trip }: { trip?: Trek }) {
   );
 }
 export function Gallery({
-  images = Object.keys(gallery),
+  images = Object.keys(gallery).filter((id) => id.startsWith("trails/")),
   captions,
 }: {
   images?: string[];
@@ -178,7 +178,7 @@ export function Gallery({
         ref={rail}
         className="gallery"
         role="region"
-        aria-label={captions ? "Photographs" : "Preview illustrations"}
+        aria-label="Photographs"
         tabIndex={0}
       >
         {images.map((id, i) => (
@@ -191,7 +191,11 @@ export function Gallery({
               }}
             >
               <Picture
-                id={id.replace("sanctuary/", "sanctuary/compact/")}
+                id={
+                  (id.startsWith("trails/") || id.startsWith("mustang/"))
+                    ? id + "-small"
+                    : id.replace("sanctuary/", "sanctuary/compact/")
+                }
                 alt={caption(i)}
               />
               <Expand size={22} />
@@ -200,7 +204,10 @@ export function Gallery({
           </figure>
         ))}
       </div>
-      {captions ? (
+      {images.some((id) => id.startsWith("trails/")) && (
+        <p className="note">From the Maya Devi Trek photo collection.</p>
+      )}
+      {images.some((id) => id.startsWith("sanctuary/")) && (
         <a
           className="textlink"
           href={base + "images/sanctuary/credits.txt"}
@@ -209,9 +216,8 @@ export function Gallery({
         >
           Photo credits
         </a>
-      ) : (
-        <p className="note">AI-generated illustrations of Nepal.</p>
       )}
+
       <dialog
         className="lightbox"
         aria-label="Gallery viewer"
@@ -232,7 +238,7 @@ export function Gallery({
           >
             <X />
           </button>
-          <Picture story={!captions} id={images[index]} alt={caption(index)} />
+          <Picture id={images[index]} alt={caption(index)} />
           <div className="row justify-between">
             <button
               className="circle"

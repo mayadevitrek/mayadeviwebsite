@@ -1,7 +1,7 @@
+import { Team } from "../components/Team";
 import {
   guides,
   posts,
-  team,
   stories,
   departures,
   company,
@@ -16,7 +16,7 @@ export default function Info({ path }: { path: string }) {
   let body;
   if (path === "about") {
     body = (
-      <div className="split story aboutStory">
+      <><div className="split story aboutStory">
         <div>
           <h2>
             What kind of day would you like <em>on the trail?</em>
@@ -30,8 +30,8 @@ export default function Info({ path }: { path: string }) {
             </Action>
           </div>
         </div>
-        <Picture id="caravan" />
-      </div>
+        <Picture id="trails/everest/4" alt="Our trekking group at Everest Base Camp" />
+      </div><Team /></>
     );
   } else if (guides[path])
     body = (
@@ -89,9 +89,7 @@ export default function Info({ path }: { path: string }) {
         body = (
           <>
             <Gallery />
-            <p>
-              Expedition photos and video await permission from their creators.
-            </p>
+
           </>
         );
         break;
@@ -109,19 +107,7 @@ export default function Info({ path }: { path: string }) {
         );
         break;
       case "team":
-        body = team.length ? (
-          team.map((m) => (
-            <div key={m.name}>
-              <h3>{m.name}</h3>
-              <p>{m.bio}</p>
-            </div>
-          ))
-        ) : (
-          <>
-            <p>Individual guide profiles are awaiting verification.</p>
-            <Contact team />
-          </>
-        );
+        body = <><Team /><Contact team /></>;
         break;
       case "contact":
         body = (
@@ -146,13 +132,12 @@ export default function Info({ path }: { path: string }) {
         ) : (
           <>
             <p>
-              Explore six illustrated journeys through Nepal. These sample
-              itineraries use AI-generated landscapes.
+              Explore six routes through Nepal in photographs. Each journey follows a sample itinerary.
             </p>
             <div className="cards">
               {treks.map((t) => (
                 <article key={t.id}>
-                  <Picture story id={t.id} />
+                  <Picture id={t.id} />
                   <h2 className="storyTitle">{t.name}</h2>
                   <p className="storyMeta">
                     {t.stages.length} days · {t.region}

@@ -1,3 +1,4 @@
+import { trailPhotos } from "../data/trailPhotos";
 import { lazy, useRef, useState } from "react";
 import { highlights } from "../data/photographs";
 import { chapters } from "../data/chapters";
@@ -53,6 +54,7 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
     );
   const onWalk =
     t.id === "annapurna" ? (day: number) => walk.current?.(day) : undefined;
+  const photos = trailPhotos[t.id];
   const selectedMonth = months[selected - 1];
   const related = treks
     .filter((i) => i !== t)
@@ -78,10 +80,16 @@ export default function Trip({ trek: t, path }: { trek?: Trek; path: string }) {
       <div className="wrap trekBody">
         <section id="gallery">
           <Label>Life on the trail</Label>
-          {onWalk ? (
+          {photos ? (
             <Gallery
-              images={highlights}
-              captions={t.stages.map(([place]) => place)}
+              images={[
+                ...photos.map((_, i) => `${t.id === "mustang" ? "" : "trails/"}${t.id}/${i + 1}`),
+                ...(onWalk ? highlights : []),
+              ]}
+              captions={[
+                ...photos,
+                ...(onWalk ? t.stages.map(([place]) => place) : []),
+              ]}
             />
           ) : (
             <Gallery images={chapters[t.id].map((c) => c[1])} />

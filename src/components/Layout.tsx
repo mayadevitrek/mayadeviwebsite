@@ -290,9 +290,9 @@ export function Footer() {
           ))}
         </div>
         <div className="fine">
-          Maya Devi Trekking · Preview with AI-generated illustrations and
-          sample itineraries.
+          Maya Devi Trekking · Sample itineraries
           <div className="flex gap-6">
+            <a href={base + "images/mustang/credits.txt"}>Photo credits</a>
             <a href={base + "privacy/"}>Privacy</a>
             <a href={base + "terms/"}>Terms</a>
           </div>

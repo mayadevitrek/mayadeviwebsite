@@ -1,3 +1,4 @@
+export { photoPath } from "./data/trailPhotos";
 import { prerender } from "react-dom/static";
 import App from "./App";
 export { page, paths } from "./App";

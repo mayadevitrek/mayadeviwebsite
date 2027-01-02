@@ -14,7 +14,7 @@ import { type Trek, altitude, url } from "../data/treks";
 import { chapters } from "../data/chapters";
 import { Action, base, storyImage } from "./common";
 import { ambience } from "./ambient";
-import { gallery } from "../data/content";
+import { photoCaption } from "../data/content";
 const duration = 8500;
 
 export function TrailStory({
@@ -141,7 +141,7 @@ function Viewer({
     <dialog
       ref={dialog}
       className="walk"
-      aria-label={trek.name + " illustrated journey"}
+      aria-label={trek.name + " photo journey"}
       onCancel={close}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" && !last) select(step + 1);
@@ -162,7 +162,7 @@ function Viewer({
         <div key={image} className="walkArt" data-scene={image}>
           <img
             src={storyImage(image)}
-            alt={gallery[image]}
+            alt={photoCaption(image)}
             fetchPriority="high"
           />
         </div>
@@ -171,7 +171,7 @@ function Viewer({
             <img src={base + "mark.svg"} alt="" />
             <span>
               {trek.name}
-              <small>Illustrated journey</small>
+              <small>Photo journey</small>
             </span>
           </div>
           {!failure && (

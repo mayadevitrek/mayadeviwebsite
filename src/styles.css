@@ -1459,3 +1459,13 @@ h2.smalltitle {
     max-width: none;
   }
 }
+
+.homeAbout .wrap.teamWrap { display: block; }
+.teamProfiles { margin: clamp(3rem, 6vw, 6rem) auto 2rem; }
+.teamGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem clamp(1rem, 3vw, 3rem); margin-top: 2rem; }
+.teamGrid article img { width: 100%; aspect-ratio: 4/5; object-fit: cover; object-position: center 25%; border-radius: 14px; }
+.teamGrid article h3 { margin: 1rem 0 .3rem; font-size: clamp(1.4rem, 2vw, 2rem); }
+.teamGrid article span { font-size: 1rem; }
+@media (max-width: 720px) {
+  .teamGrid { grid-template-columns: 1fr; max-width: 24rem; margin-inline: auto; }
+}

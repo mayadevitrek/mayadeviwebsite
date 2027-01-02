@@ -6,25 +6,11 @@ import {
   type ReactNode,
 } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { gallery } from "../data/content";
+import { photoPath } from "../data/trailPhotos";
+import { photoCaption } from "../data/content";
 export const base = import.meta.env.BASE_URL;
-export const img = (id: string) => base + "images/" + id + ".webp";
-export const storyImage = (id: string) =>
-  img(
-    ["dawn", "hero", "gokyo-wide", "annapurna-wide"].includes(id)
-      ? id
-      : "stories/" + id,
-  );
-const mobileImages = new Set([
-  "annapurna-wide",
-  "gokyo-wide",
-  "everest",
-  "annapurna",
-  "manaslu",
-  "langtang",
-  "mustang",
-  "gokyo",
-]);
+export const img = (id: string) => base + "images/" + photoPath(id) + ".webp";
+export const storyImage = img;
 // Native lazy loading can fetch several screens ahead, including hidden slides.
 export function useViewed(
   ref: RefObject<HTMLElement | null>,
@@ -49,13 +35,11 @@ export function Picture({
   id,
   priority = false,
   tallCrop = false,
-  story = false,
-  alt = gallery[id],
+  alt = photoCaption(id),
 }: {
   id: string;
   priority?: boolean;
   tallCrop?: boolean;
-  story?: boolean;
   alt?: string;
 }) {
   const ref = useRef<HTMLPictureElement>(null);
@@ -65,56 +49,21 @@ export function Picture({
       <picture ref={ref}>
         <noscript>
           <img
-            src={story ? storyImage(id) : img(id)}
+            src={img(id)}
             loading="lazy"
             alt={alt}
           />
         </noscript>
       </picture>
     );
-  if (story)
-    return (
-      <picture>
-        <img src={storyImage(id)} alt={alt} decoding="async" />
-      </picture>
-    );
+  const path = photoPath(id);
+  const responsive = /^(trails|mustang)\//.test(path) && !path.endsWith("-small");
   return (
     <picture>
-      {id === "dawn" && (
-        <>
-          <source
-            media="(max-width:760px) and (orientation:portrait)"
-            type="image/avif"
-            srcSet={base + "images/mobile/dawn-portrait.avif"}
-          />
-          <source
-            media="(max-width:760px) and (orientation:portrait)"
-            srcSet={img("dawn-portrait")}
-          />
-        </>
-      )}
-      {mobileImages.has(id) && !tallCrop && (
-        <source
-          media="(max-width:760px)"
-          type="image/avif"
-          srcSet={base + "images/mobile/" + id + ".avif"}
-        />
-      )}
-      {id === "hero" && (
-        <>
-          <source
-            media="(max-width: 740px)"
-            type="image/avif"
-            srcSet={base + "images/hero-small.avif"}
-          />
-          <source media="(max-width: 740px)" srcSet={img("hero-small")} />
-        </>
-      )}
-      {gallery[id] && (
-        <source type="image/avif" srcSet={base + "images/" + id + ".avif"} />
-      )}
       <img
         src={img(id)}
+        srcSet={responsive ? img(path + "-small") + " 640w, " + img(path) + " 1500w" : undefined}
+        sizes={responsive ? (priority || tallCrop ? "100vw" : "(max-width: 760px) 100vw, 60vw") : undefined}
         alt={alt}
         decoding="async"
         fetchPriority={priority ? "high" : "auto"}

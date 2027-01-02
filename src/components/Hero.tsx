@@ -105,12 +105,7 @@ export default function Hero() {
         data-scene={id}
       >
         <Picture id={id} priority tallCrop />
-        <div className="clouds" aria-hidden="true">
-          <div className="highWind" />
-          <div className="sunCloud" />
-          <div className="lowCloud" />
-          <div className="veil" />
-        </div>
+        <div className="clouds" aria-hidden="true" />
       </div>
       <div className="heroText">
         <div className="heroKicker">

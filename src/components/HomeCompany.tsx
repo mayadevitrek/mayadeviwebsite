@@ -1,6 +1,6 @@
-import { ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { greeting, whatsAppUrl } from "../data/inquiry";
-import { photos } from "../data/photographs";
+import { Team } from "./Team";
 import { Action, base, Label, Picture } from "./common";
 
 const reasons = [
@@ -58,7 +58,7 @@ const reasons = [
 ];
 
 export function HomeCompany() {
-  const photo = photos[46];
+
   return (
     <>
       <section
@@ -99,25 +99,7 @@ export function HomeCompany() {
         aria-labelledby="about-title"
       >
         <div className="wrap">
-          <figure>
-            <Picture
-              id="sanctuary/compact/46"
-              alt="Trekkers gathered on a lodge terrace beneath the mountains in Chhomrong"
-            />
-            <figcaption>
-              <span>
-                <MapPin size={15} aria-hidden="true" />
-                Chhomrong, Nepal
-              </span>
-              <span translate="no">
-                <a href={photo.source} title={photo.title}>
-                  {photo.author}
-                </a>
-                {" · "}
-                <a href={photo.terms}>{photo.license}</a>
-              </span>
-            </figcaption>
-          </figure>
+          <div><Picture id="trails/everest/10" alt="Trekkers together at Everest Base Camp" /></div>
           <div>
             <Label>Maya Devi Trekking</Label>
             <h2 id="about-title">About Us</h2>
@@ -135,6 +117,7 @@ export function HomeCompany() {
             </Action>
           </div>
         </div>
+        <div className="wrap teamWrap"><Team /></div>
       </section>
     </>
   );

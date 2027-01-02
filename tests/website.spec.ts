@@ -484,50 +484,16 @@ test("Signature treks use the requested order and retain it after filtering", as
   await expect(cards).toHaveText(names);
 });
 
-test("clouds move independently and respect pause, visibility and reduced motion", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("hero photographs respect reduced motion and pause controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
-  const clouds = page.locator(".clouds");
-  const status = () =>
-    clouds.evaluate((el) =>
-      el.getAnimations({ subtree: true }).map((a) => a.playState),
-    );
-  const offset = () =>
-    clouds
-      .locator(".sunCloud")
-      .evaluate((el) => getComputedStyle(el, "::before").transform);
-  await expect.poll(status).toEqual(Array(4).fill("paused"));
-  await expect(clouds).toHaveCSS("mask-image", /dawn-ridge-portrait.svg/);
+  const light = page.locator(".clouds");
+  await expect(light).toHaveCSS("animation-play-state", "paused");
   await page.getByLabel("Enable motion").click();
-  await expect.poll(status).toEqual(Array(4).fill("running"));
-  const start = await offset();
-  await expect.poll(offset).not.toBe(start);
-  const periods = await clouds.evaluate(
-    (el) =>
-      new Set(
-        el
-          .getAnimations({ subtree: true })
-          .map((a) => a.effect?.getTiming().duration),
-      ).size,
-  );
-  expect(periods).toBe(4);
+  await expect(light).toHaveCSS("animation-play-state", "running");
   await page.getByLabel("Pause motion").click();
-  await expect.poll(status).toEqual(Array(4).fill("paused"));
-  const paused = await offset();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(clouds).toHaveCSS("mask-image", /dawn-ridge.svg/);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(offset).toBe(paused);
-  await page.getByLabel("Enable motion").click();
-  await page
-    .locator("#featured")
-    .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-  await expect.poll(status).toEqual(Array(4).fill("paused"));
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await expect.poll(status).toEqual(Array(4).fill("running"));
+  await expect(light).toHaveCSS("animation-play-state", "paused");
+  await expect(page.locator("#about-us .teamGrid img")).toHaveCount(3);
 });
 
 test("all languages preserve the contact form and the WhatsApp draft", async ({
@@ -683,7 +649,7 @@ test("the Annapurna walk works without WebGL, and other treks keep their origina
   await expect(page.locator(".trailKicker")).toContainText("Night");
   await page.locator(".sanctuaryTitle").getByText("Trip details").click();
   await expect(page.locator("#overview")).toBeInViewport();
-  await expect(page.locator("#gallery figure")).toHaveCount(10);
+  await expect(page.locator("#gallery figure")).toHaveCount(15);
   await page.locator(".stageFrame .storyLaunch").click();
   await expect(page.locator(".trailKicker")).toContainText("Morning");
   await expect(page.locator("#trail")).toHaveAttribute("data-active", "true");
@@ -748,27 +714,28 @@ for (const width of [390, 1440]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const requests: string[] = [];
     page.on("request", (req) => requests.push(new URL(req.url()).pathname));
+    const photo = (id: string) => requested("/trails/" + id + ".webp") || requested("/trails/" + id + "-small.webp");
     const requested = (suffix: string) =>
       requests.some((path) => path.endsWith(suffix));
     await page.goto("./", { waitUntil: "networkidle" });
     expect(
-      requested(width === 390 ? "/mobile/dawn-portrait.avif" : "/dawn.avif"),
+      requested(width === 390 ? "/trails/everest/8-small.webp" : "/trails/everest/8.webp"),
     ).toBe(true);
-    expect(requested("/annapurna-wide.avif")).toBe(false);
-    expect(requested("/annapurna.avif")).toBe(false);
+    expect(photo("annapurna/1")).toBe(false);
+    expect(photo("annapurna/3")).toBe(false);
     expect(requests.some((path) => path.includes("/terrain/"))).toBe(false);
     await page.getByLabel("Next landscape").click();
-    await expect.poll(() => requested("/annapurna-wide.avif")).toBe(true);
-    expect(requested("/gokyo-wide.avif")).toBe(false);
+    await expect.poll(() => photo("annapurna/1")).toBe(true);
+    expect(photo("gokyo/1")).toBe(false);
     await page.getByLabel("Previous landscape").click();
     await page.locator(".hero .storyLaunch").click();
-    await expect.poll(() => requested("/stories/bridge.webp")).toBe(true);
-    expect(requested("/stories/namche.webp")).toBe(false);
+    await expect.poll(() => requested("/trails/everest/13.webp")).toBe(true);
+    expect(requested("/trails/everest/3.webp")).toBe(false);
     await page.keyboard.press("ArrowRight");
-    await expect.poll(() => requested("/stories/namche.webp")).toBe(true);
+    await expect.poll(() => requested("/trails/everest/3.webp")).toBe(true);
     await page.keyboard.press("Escape");
     await page.locator("#featured .cover").first().scrollIntoViewIfNeeded();
-    await expect.poll(() => requested("/annapurna.avif")).toBe(true);
+    await expect.poll(() => photo("annapurna/3")).toBe(true);
     expect(requests.some((path) => path.includes("/terrain/"))).toBe(false);
   });
 }

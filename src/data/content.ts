@@ -1,10 +1,10 @@
+import { trailPhotos, photoPath } from "./trailPhotos.ts";
 export const company = {
   name: "Maya Devi Trekking",
   website: "https://www.mayadevitrek.com/",
   email: "",
   whatsapp: "9779849380594",
 };
-export const team: { name: string; bio: string }[] = [];
 export const stories: {
   name: string;
   country: string;
@@ -14,29 +14,14 @@ export const stories: {
   video?: string;
 }[] = [];
 export const departures: { date: string; trek: string }[] = [];
-export const gallery: Record<string, string> = {
-  dawn: "First light over the Khumbu as a hiker pauses above the clouds",
-  bridge: "A footbridge strung with prayer flags high above a glacial river",
-  gompa: "Monastery courtyard beneath a wall of snow",
-  dingboche: "Stone walls and blue roofs on the valley floor",
-  caravan: "A train of yaks on a rocky path above the tree line",
-  tea: "A warm cup of tea at a lodge window overlooking the mountains",
-  bloom: "A path through rhododendrons in full bloom",
-  "dal-bhat": "A lodge lunch of rice, lentils, greens and pickles",
-  pass: "A string of trekkers approaching a snow-covered pass",
-  hero: "A walker watching the dawn light on a Himalayan summit",
-  "annapurna-wide":
-    "Prayer flags above a hillside village beneath Machapuchare at sunrise",
-  "gokyo-wide": "A hiker looking out over a lake in Gokyo",
-  namche: "Prayer flags above the curved terraces of Namche Bazaar",
-  monastery: "Turning copper prayer wheels in the Himalayas",
-  everest: "Glacial moraine and tents below Everest",
-  annapurna: "A hillside path beneath Machapuchare",
-  manaslu: "Forest, homes and the snowy Manaslu range",
-  langtang: "Yaks grazing in the Langtang Valley",
-  mustang: "White monastery against the cliffs of Mustang",
-  gokyo: "Turquoise lakes below snowy summits in Gokyo",
-};
+export const gallery: Record<string, string> = {};
+for (const [trek, captions] of Object.entries(trailPhotos)) {
+  captions?.forEach((caption, i) => {
+    const prefix = trek === "mustang" ? "" : "trails/";
+    gallery[prefix + trek + "/" + (i + 1)] = caption;
+  });
+}
+export const photoCaption = (id: string) => gallery[photoPath(id)];
 export const guides: Record<string, [string, string][]> = {
   guide: [
     [

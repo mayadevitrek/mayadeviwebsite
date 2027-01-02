@@ -1,5 +1,5 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { render, page, paths } from "../.ssr/render.js";
+import { render, page, paths, photoPath } from "../.ssr/render.js";
 const origin = process.env.SITE_ORIGIN || "https://mayadevitrek.github.io";
 const base = process.env.SITE_BASE || "/mayadeviwebsite/";
 const site = origin + base;
@@ -14,13 +14,13 @@ for (const path of paths) {
     (path ? title + " with Maya Devi Trekking. " : "") +
       "Explore trekking regions in Nepal, compare Himalayan routes and prepare your own itinerary.";
   const url = site + path + (path ? "/" : "");
-  const photo = site + "images/" + image + ".webp";
+  const photo = site + "images/" + photoPath(image) + ".webp";
   const graph = [
     {
       "@type": "TravelAgency",
       name: "Maya Devi Trekking",
       url: site,
-      image: site + "images/dawn.webp",
+      image: site + "images/" + photoPath("dawn") + ".webp",
       areaServed: "Nepal",
     },
   ];

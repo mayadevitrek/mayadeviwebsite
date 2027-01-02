@@ -403,7 +403,6 @@ export function Route({
       <div className="dayOverview">
         <div className="stageFrame" data-scene={photo}>
           <Picture
-            story={!highlights}
             key={photo}
             id={
               highlights

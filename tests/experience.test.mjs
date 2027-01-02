@@ -5,7 +5,7 @@ import { chapters } from "../src/data/chapters.ts";
 import { gallery } from "../src/data/content.ts";
 import { places, sheet, summits, profilePoints } from "../src/data/relief.ts";
 import { treks, height } from "../src/data/treks.ts";
-test("all illustrated chapters refer to real assets and days on their sample routes", () => {
+test("all photo chapters refer to real assets and days on their sample routes", () => {
   for (const t of treks) {
     let last = 0;
     for (const [day, id, title, body] of chapters[t.id]) {
@@ -14,12 +14,9 @@ test("all illustrated chapters refer to real assets and days on their sample rou
         title &&
           body &&
           gallery[id] &&
-          existsSync(
-            "public/images/" +
-              (id.endsWith("-wide") ? "" : "stories/") +
-              id +
-              ".webp",
-          ),
+          existsSync("public/images/" + id + ".webp") &&
+          existsSync("public/images/" + id + "-small.webp") &&
+          id.startsWith(t.id === "mustang" ? "mustang/" : "trails/" + t.id + "/"),
         id,
       );
       last = day;
@@ -140,12 +137,12 @@ test("Annapurna Base Camp has five credited photographs per itinerary day", asyn
   }
 });
 
-test("optimized artwork and terrain are available", () => {
+test("optimized photographs and terrain are available", () => {
   for (const id of Object.keys(gallery)) {
-    assert.equal(
-      readFileSync("public/images/" + id + ".avif").toString("ascii", 4, 12),
-      "ftypavif",
-    );
+    for (const suffix of ["", "-small"]) {
+      const file = "public/images/" + id + suffix + ".webp";
+      assert.equal(readFileSync(file).toString("ascii", 8, 12), "WEBP", file);
+    }
   }
   for (const t of treks) {
     assert.ok(existsSync("public/terrain/compact/" + sheet(t).id + ".webp"));
